@@ -14,6 +14,12 @@ AID Studio 是可自托管的开源影视创作工作台，适合做漫剧、短
 
 [在线体验](https://www.aidstudio.com.cn/) · [快速开始](#快速开始) · [产品截图](#产品预览) · [使用教程](https://gzxxaitdb.feishu.cn/docx/LZ5zdesEgo1z4Mxc7OWc7zTHnJc) · [版本发布](https://github.com/shijue-aid/aid-studio/releases) · [交流与反馈](#交流与反馈)
 
+## 🤖 AID 智能体教程 · 推荐搭建方式
+
+> **让 AI 全程跟进部署和配置，解放双手。** 在 OpenCode 中接入 AID 智能体，一个对话就能跟进服务器检查、安装部署、存储与模型配置、功能验收和现场排障。需要关键操作授权时，按提示确认即可。
+>
+> **[打开 AID 智能体教程 →](https://gzxxaitdb.feishu.cn/wiki/HCLxwnzVSiecGakXAfdcKRvUnCg#WmtIdr8SVoedTcx5rFLcOOXYnjg)** · 支持 Windows 客户端、Windows 命令行和 Linux
+
 <p align="center">
   <a href="#产品预览"><img src="references/product/product-home.jpg" alt="AID Studio 当前首页，展示剧本成片和自由画布入口" width="100%"></a><br>
   <sub>当前 AID Studio 首页 · <a href="#产品预览">查看工作台实景</a></sub>
