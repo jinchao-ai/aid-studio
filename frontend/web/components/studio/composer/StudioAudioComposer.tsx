@@ -19,13 +19,28 @@ import { StudioAudioAttachmentButton } from './StudioAudioAttachmentButton'
 import { studioAudioUploadTargets, validateStudioAudioAttachment } from '@/utils/studio/studioAudioInput'
 import { CloseOutlined } from '@ant-design/icons'
 import { StudioCanvasTooltip } from '../canvas/StudioCanvasTooltip'
+import { firstCanvasMusicModel, seedAudioDraftUpgrade } from '@/utils/studio/canvasOfficialAudio'
 
 export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode }) {
   const runtime = useCanvasProjectRuntime()
   const workspaceId = String(runtime?.project?.workspace.workspaceId ?? '')
-  const models = useStudioCanvasModelsByFunc('canvas.audio.generate', String(runtime?.project?.projectId ?? ''), !!runtime)
+  const funcCode = original.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'
+  const models = useStudioCanvasModelsByFunc(funcCode, String(runtime?.project?.projectId ?? ''), !!runtime)
+  const video = funcCode === 'canvas.video.soundtrack'
+  const musicModel = funcCode === 'canvas.audio.generate'
+    ? firstCanvasMusicModel(models.data, models.defaultModelCode) : undefined
+  const musicDraft = musicModel && !original.data.model && original.data.generationOptions?.audioPurpose === 'music'
+    ? {
+        model: musicModel.model.modelCode, modelName: musicModel.model.modelName,
+        modelCostCredits: musicModel.model.costCredits, modelIsFree: musicModel.model.isFree,
+        generationOptions: { ...original.data.generationOptions, audioCapability: musicModel.capability.code }
+      } : undefined
+  const migration = funcCode === 'canvas.audio.generate' && !models.loading ? seedAudioDraftUpgrade(original.data, models.data) : undefined
+  const needsMigrationInput = !models.loading && !migration && original.data.model === 'seed-audio-1.0'
+    && !models.data.some(model => model.modelCode === original.data.model)
+    && models.data.some(model => model.modelCode === 'doubao-seed-audio-1-5-261128')
   const { node, commit } = useCanvasComposerModel(original, models.data, {
-    enabled: !!runtime, loading: models.loading, preferredModelCode: models.defaultModelCode
+    enabled: !!runtime, loading: models.loading, preferredModelCode: models.defaultModelCode, draftPatch: migration ?? musicDraft
   })
   const selected = models.data.find(model => model.modelCode === node.data.model)
   const options = node.data.generationOptions ?? {}
@@ -48,7 +63,7 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
     ...selected, capabilityCode: capability.code, audio: contract, billing: capability.billing
   } : selected
   const quote = useCanvasQuote('audio-node', workspaceId && contract && !invalid ? {
-    workspaceId, resourceIds: options.audioResourceIds ?? [],
+    workspaceId, funcCode, resourceIds: options.audioResourceIds ?? [],
     request: { modelCode: selected!.modelCode, capabilityCode: capability!.code, parameters: values }
   } : null, canvasQuoteAudio)
   const disabledReason = !runtime ? '请进入已保存的画布项目'
@@ -58,17 +73,19 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
         : runtime.isNodeBusy(node.id) ? '该节点正在生成中'
           : models.loading ? '正在读取音频模型'
             : !models.data.length ? '暂无已配置的可用音频模型'
-              : !contract ? '请选择当前业务可用的音频能力'
+              : needsMigrationInput ? '请在 Seed Audio 1.5 中重新选择参考素材组合'
+                : !contract ? '请选择当前业务可用的音频能力'
                 : invalid ? '请完善音频参数' : ''
   const save = (next: Record<string, unknown>) => {
     if (uploadInFlight.current || !runtime?.canMutate || runtime.isNodeBusy(node.id)) return
     const current = useStudioUiStore.getState().nodes.find(item => item.id === node.id)
     if (!current) return
-    const persisted = contract ? audioPersistParameters(contract, next, current.data.generationOptions?.audioFiles ?? [], resourceAddress) : { parameters: next, files: [] }
+    const currentOptions = migration?.generationOptions ?? current.data.generationOptions
+    const persisted = contract ? audioPersistParameters(contract, next, currentOptions?.audioFiles ?? [], resourceAddress) : { parameters: next, files: [] }
     const nextIds = [...new Set(persisted.files.map(file => file.resourceId))]
     const priorIds = new Set(current.data.generationOptions?.audioResourceIds ?? [])
     commit({ canvasResourceIds: [...new Set([...(current.data.canvasResourceIds ?? []).filter(id => !priorIds.has(id)), ...nextIds])],
-      generationOptions: { ...current.data.generationOptions, audioCapability: capability?.code,
+      generationOptions: { ...currentOptions, audioCapability: capability?.code,
       audioParameters: persisted.parameters, audioFiles: persisted.files, audioResourceIds: nextIds } })
   }
   const selectModel = (model: UserModelListItem, requestedCapability?: string) => {
@@ -85,6 +102,7 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
     const cap = model.availableCapabilities?.find(item => item.code === code)
     commit({ model: model.modelCode, modelName: model.modelName, modelCostCredits: model.costCredits, modelIsFree: model.isFree,
       composerRefs: [], canvasResourceIds: current.data.canvasResourceIds?.filter(id => !(currentOptions.audioResourceIds ?? []).includes(id)), generationOptions: { ...currentOptions, audioCapability: code,
+        audioPurpose: cap?.generateMode === 'text_to_music' ? 'music' : undefined,
         audioParameters: cap?.audio ? audioInitialParameters(cap.audio) : {}, audioFiles: [], audioResourceIds: [] } })
   }
   const upload = async (path: string, file: File): Promise<void> => {
@@ -94,12 +112,13 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
     if (!rule) throw new Error('当前参数不支持附件')
     if (runtime.attachmentUploadDisabledReason) throw new Error(runtime.attachmentUploadDisabledReason)
     if (!runtime.canUseFeature('canvas.generate') || runtime.isNodeBusy(node.id)) throw new Error('当前音频节点不可编辑')
-    if (rule.mediaType === 'AUDIO' || rule.mediaType === 'IMAGE' || rule.mediaType === 'VIDEO') validateStudioAudioAttachment(file, rule)
+    validateStudioAudioAttachment(file, rule)
+    if (migration) commit()
     uploadInFlight.current = true
     setUploading(true)
     try {
       const scope = useStudioUiStore.getState().scopeKey
-      const resource = await runtime.uploadResource(file, rule.mediaType)
+      const resource = await runtime.uploadResource(file, rule.mediaType === 'FILE' ? 'DOCUMENT' : rule.mediaType)
       const receipt = rule.prepareUpload ? await canvasPrepareAudioAttachment({
         workspaceId, modelCode: selected.modelCode, capabilityCode: capability.code,
         field: path, resourceId: String(resource.resourceId)
@@ -132,16 +151,19 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
     headerTools={<StudioAudioAttachmentButton key={`${node.id}:${node.data.model}:${selectedCode}`} contract={contract} value={parameters} uploading={uploading}
       disabledReason={attachmentReason} onUpload={upload} onError={setUploadError} />}
     showCredits attachmentControl={null} allowEmptySubmit={!!contract && !contract.promptPath}
-    placeholder={contract?.promptPath.includes('text') ? '输入要合成的配音文本' : contract?.promptPath ? '描述当前能力要生成的内容' : '在音频设置中填写歌词或编辑内容'}
+    placeholder={contract?.promptPath.includes('text') ? '输入要合成的配音文本' : contract?.promptPath ? '描述当前能力要生成的内容' : '在设置中选择素材并填写参数'}
     promptTrailing={<>
       {!!options.audioFiles?.length && <div className="studio-audio-attachments" aria-label="已上传的附件">{options.audioFiles.map(file => {
-        const label = targets.find(target => target.path === file.field)?.label || (contract && audioFieldContract(contract, file.field)?.mediaType === 'IMAGE' ? '参考图片' : '音频附件')
+        const label = targets.find(target => target.path === file.field)?.label ?? '参考素材'
         return <span key={file.field}>
         <span>{label} · 已上传</span>
         <StudioCanvasTooltip title={`移除${label}`}><button type="button" aria-label={`移除${label}`} disabled={uploading || !!controlsReason}
           onClick={() => save(audioSet(parameters, file.field, undefined))}><CloseOutlined /></button></StudioCanvasTooltip>
       </span>})}</div>}
       {uploadError ? <p role="alert" className="studio-audio-capability__error">{uploadError}</p> : null}
+      {needsMigrationInput ? <p role="alert" className="studio-audio-capability__error">
+        旧草稿的参考组合需要调整。Seed Audio 1.5 的图片参考与音频参考分开使用。
+      </p> : null}
       {contract?.promptPath && errors[contract.promptPath] ? <p role="alert" className="studio-audio-capability__error">{errors[contract.promptPath]}</p> : null}
     </>}
     quoteOverride={quote} onPromptDraftChange={prompt => setDraft({ nodeId: node.id, source: node.data.prompt, prompt })}
@@ -152,10 +174,20 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
       return runtime.generateNode('audio', node.id, submitted)
     }}
     bottomLeft={<fieldset disabled={uploading || !!controlsReason} style={{ display: 'contents', border: 0, padding: 0, margin: 0 }}>
+      {(video || funcCode === 'canvas.audio.separation') && <StudioComposerChip arrow={false}
+        label={video ? '返回视频生成' : '返回音频生成'} onClick={() => commit({ model: undefined, modelName: undefined,
+          generationOptions: { ...options, audioFunction: undefined, audioCapability: undefined } })} />}
+      {funcCode === 'canvas.audio.generate' && runtime?.canMutate && <StudioComposerChip arrow={false}
+        label="音轨分离" onClick={() => commit({ model: undefined, modelName: undefined,
+          generationOptions: { ...options, audioFunction: 'canvas.audio.separation', audioCapability: undefined,
+            audioParameters: undefined, audioFiles: undefined, audioResourceIds: undefined } })} />}
       <StudioModelPicker value={node.data.model} mediaKind="audio" options={models.data} optionsLoading={models.loading}
         optionsError={models.error} syncDefaults={false} preserveInvalidSelection
         selectedModelMeta={{ modelName: node.data.modelName, isFree: node.data.modelIsFree, costCredits: node.data.modelCostCredits }}
         onChange={(_, item) => selectModel(item)} />
+      {musicModel && capability && capability.generateMode !== 'text_to_music'
+        && capability.generateMode !== 'video_to_music' && <StudioComposerChip arrow={false}
+        label="创作音乐" onClick={() => selectModel(musicModel.model, musicModel.capability.code)} />}
       {selected && capabilities.length > 0 && <StudioCanvasDropdownPopover nodePlacement ariaLabel="音频生成能力" activeKey={selectedCode}
         items={capabilities.map(cap => ({ key: cap.code, label: cap.label || cap.code }))}
         onSelect={code => selectModel(selected, code)} trigger={<StudioComposerChip label={capability?.label || '选择能力'} title="音频生成能力" />} />}

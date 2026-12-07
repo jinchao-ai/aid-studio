@@ -152,6 +152,11 @@ public final class MediaTaskPayloadSanitizer {
      * @return 终态紧凑快照；非终态时原样返回
      */
     public static String compactTerminalRequest(String mediaType, String status, String requestJson) {
+        return compactTerminalRequest(mediaType, status, requestJson, false);
+    }
+
+    public static String compactTerminalRequest(String mediaType, String status, String requestJson,
+                                                boolean retainVideoRegenerationPrompt) {
         boolean terminal = Objects.equals(status, MediaTaskStatus.SUCCEEDED.name())
             || Objects.equals(status, MediaTaskStatus.FAILED.name())
             || Objects.equals(status, MediaTaskStatus.CANCELLED.name());
@@ -176,10 +181,17 @@ public final class MediaTaskPayloadSanitizer {
             if (Objects.equals(mediaType, MediaType.TEXT.name())
                 || Objects.equals(mediaType, MediaType.IMAGE.name())
                 || Objects.equals(mediaType, MediaType.VIDEO.name())) {
-                // 完整 prompt 只用于提交上游；终态后任务表 prompt 摘要与 request_hash 足够定位。
-                objectNode.remove("prompt");
+                JsonNode options = objectNode.path("options");
+                boolean keepH3Prompt = retainVideoRegenerationPrompt
+                    && MediaType.VIDEO.name().equals(mediaType)
+                    && MediaTaskStatus.SUCCEEDED.name().equals(status)
+                    && "768P".equalsIgnoreCase(options.path("resolution")
+                        .asText(options.path("size").asText("768P")));
+                // 只有可作为再生成输入的 H3 成片仍需原始 prompt。
+                if (!keepH3Prompt) {
+                    objectNode.remove("prompt");
+                }
                 objectNode.remove("taskPromptDigest");
-                JsonNode options = objectNode.get("options");
                 if (options instanceof ObjectNode optionObject) {
                     optionObject.remove("referenceManifest");
                 }

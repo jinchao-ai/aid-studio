@@ -3,10 +3,11 @@ import { Fragment, Slice } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import type { StudioComposerRef } from '@/types/studio'
+import { findStudioImageOrdinals, studioImageOrdinalIndex } from '@/utils/studio/studioComposerImageOrder'
 
 type PastedMention = {
   id: string
-  nodeId: string
+  sourceId: string
   token: string
   from: number
   to: number
@@ -16,27 +17,39 @@ const pastedMentions = new PluginKey<PastedMention[]>('studioPastedMentions')
 const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 const word = /[\p{L}\p{N}\p{M}_]/u
 
-function findPastedMentions(text: string, refs: StudioComposerRef[]) {
-  const byToken = new Map<string, string | null>()
-  for (const { title, nodeId } of refs) {
-    if (!nodeId || !title.trim() || /[\r\n]/.test(title)) continue
-    const token = '@' + title
-    byToken.set(token, byToken.has(token) ? null : nodeId)
+export function studioPastedMentionCandidates(refs: StudioComposerRef[], images?: StudioComposerRef[]) {
+  const byToken = new Map<string, StudioComposerRef | null>()
+  for (const ref of refs) {
+    if (!ref.nodeId || !ref.title.trim() || /[\r\n]/.test(ref.title)) continue
+    const token = '@' + ref.title
+    byToken.set(token, byToken.has(token) ? null : ref)
   }
-  const tokens = [...byToken.keys()].sort((a, b) => b.length - a.length)
+  return {
+    tokens: [...byToken.keys()].sort((a, b) => b.length - a.length),
+    resolve(token: string) {
+      const index = images ? studioImageOrdinalIndex(token) : undefined
+      return index === undefined ? byToken.get(token) ?? undefined : images?.[index - 1]
+    }
+  }
+}
+
+function findPastedMentions(text: string, refs: StudioComposerRef[], images?: StudioComposerRef[]) {
+  const candidates = studioPastedMentionCandidates(refs, images)
+  const ordinals = new Map(images ? findStudioImageOrdinals(text).map(item => [item.start, item.end]) : [])
   const matches: PastedMention[] = []
   for (let from = text.indexOf('@'); from !== -1; from = text.indexOf('@', from + 1)) {
     const previous = text[from - 1]
     if (previous && word.test(previous) && !cjk.test(previous)) continue
-    const token = tokens.find(item => {
+    const ordinalEnd = ordinals.get(from)
+    const token = ordinalEnd !== undefined ? text.slice(from, ordinalEnd) : candidates.tokens.find(item => {
       if (!text.startsWith(item, from)) return false
       const after = String.fromCodePoint(text.codePointAt(from + item.length) ?? 0)
       return !word.test(after) || (cjk.test(item) && cjk.test(after))
     })
     if (!token) continue
-    const nodeId = byToken.get(token)
+    const ref = candidates.resolve(token)
     const to = from + token.length
-    if (nodeId) matches.push({ id: String(from), nodeId, token, from, to })
+    if (ref) matches.push({ id: String(from), sourceId: ref.id, token, from, to })
     from = to - 1
   }
   return matches
@@ -79,7 +92,7 @@ export function studioPastedMentionsAt(view: EditorView) {
   return pastedMentions.getState(view.state) ?? []
 }
 
-export function pasteStudioPromptText(view: EditorView, text: string, refs: StudioComposerRef[]) {
+export function pasteStudioPromptText(view: EditorView, text: string, refs: StudioComposerRef[], images?: StudioComposerRef[]) {
   const normalized = text.replace(/\r\n?/g, '\n')
   if (!normalized) return
   const { schema } = view.state
@@ -89,7 +102,7 @@ export function pasteStudioPromptText(view: EditorView, text: string, refs: Stud
   ])
   const transaction = view.state.tr.replaceSelection(new Slice(Fragment.fromArray(content), 0, 0))
   const origin = transaction.selection.from - normalized.length
-  const matches = origin < 0 ? [] : findPastedMentions(normalized, refs).map(item => ({
+  const matches = origin < 0 ? [] : findPastedMentions(normalized, refs, images).map(item => ({
     ...item, from: item.from + origin, to: item.to + origin
   })).filter(item => transaction.doc.textBetween(item.from, item.to, '\n', '\0') === item.token)
   view.dispatch(transaction.setMeta(pastedMentions, matches).setMeta('paste', true).scrollIntoView())
@@ -99,14 +112,14 @@ export function confirmStudioPastedMentions(
   view: EditorView,
   targetId: string,
   all: boolean,
-  resolve: (nodeId: string, token: string) => StudioComposerRef | undefined
+  resolve: (sourceId: string, token: string) => StudioComposerRef | undefined
 ) {
   const pending = studioPastedMentionsAt(view)
   const transaction = view.state.tr.setMeta(pastedMentions, [])
   const inserted: StudioComposerRef[] = []
   for (const item of [...pending].reverse()) {
     if (!all && item.id !== targetId) continue
-    const ref = resolve(item.nodeId, item.token)
+    const ref = resolve(item.sourceId, item.token)
     if (!ref) continue
     transaction.replaceWith(item.from, item.to, view.state.schema.nodes.studioMention.create({
       id: ref.id,

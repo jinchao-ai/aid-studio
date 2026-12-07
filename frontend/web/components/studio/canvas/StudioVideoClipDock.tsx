@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { CloseOutlined } from '@ant-design/icons'
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef } from 'react'
 import { message } from 'antd'
@@ -84,7 +86,7 @@ export const StudioVideoClipDock = memo(forwardRef<StudioVideoClipDockHandle>(
       closeSession()
       selectNodes([targetId])
       window.requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId: targetId } }))
+        requestStudioNodeToolFocus(targetId)
       })
     }
 

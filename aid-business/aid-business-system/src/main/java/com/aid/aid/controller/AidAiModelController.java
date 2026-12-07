@@ -322,6 +322,12 @@ public class AidAiModelController extends BaseController
         if (current == null) {
             throw new com.aid.common.exception.ServiceException("模型不存在");
         }
+        if (!java.util.Objects.equals(current.getConfigVersion(), aidAiModel.getConfigVersion())) {
+            throw new com.aid.common.exception.ServiceException("配置已更新请刷新");
+        }
+        if (modelDefinitions.isUnchanged(aidAiModel)) {
+            return com.aid.common.core.domain.AjaxResult.success("配置未变化");
+        }
         // 校验合并后的完整配置，而非把局部更新误当整份配置；实际写入仍由服务层执行 CAS。
         AidAiModel effective = new AidAiModel();
         cn.hutool.core.bean.BeanUtil.copyProperties(current, effective);

@@ -42,6 +42,7 @@ export function StoryboardVideoCardView(props: StoryboardVideoViewSharedProps) {
     ]
     if (getPanelStoryboardVideo(panel)) {
       items.push({ key: 'dubbing', icon: <InfoCircleOutlined />, label: '音画同步' })
+      items.push({ key: 'soundtrack', label: '视频配音与翻配' })
     }
     return items
   }
@@ -52,6 +53,7 @@ export function StoryboardVideoCardView(props: StoryboardVideoViewSharedProps) {
     else if (key === 'remove') onRemovePanel(index)
     else if (key === 'script') onJumpToScriptWithImageModal(index)
     else if (key === 'dubbing') onJumpToDubbingWithModal(index)
+    else if (key === 'soundtrack') props.onOpenSoundtrack(index)
   }
 
   return (

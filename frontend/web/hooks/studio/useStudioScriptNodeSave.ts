@@ -12,7 +12,7 @@ import type { StudioFlowBinding } from '@/types/studio'
 import { resolveStudioScriptNodeText, resolveStudioScriptScopeFromBinding } from '@/utils/studio/studioScriptNode'
 import { runStudioRequestSingleFlight } from '@/utils/studio/studioRequestSingleFlight'
 
-export function useStudioScriptNodeSave(nodeId: string, flowBinding?: StudioFlowBinding) {
+export function useStudioScriptNodeSave(nodeId: string, flowBinding?: StudioFlowBinding, plainText = false) {
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const runtime = useStudioFlowRuntime()
   const canvasRuntime = useCanvasProjectRuntime()
@@ -20,7 +20,7 @@ export function useStudioScriptNodeSave(nodeId: string, flowBinding?: StudioFlow
   return useCallback(
     async (originalText: string) => {
       const trimmed = originalText.trim()
-      if (!trimmed) {
+      if (!trimmed && !plainText) {
         message.warning('剧本内容不能为空')
         return false
       }
@@ -39,7 +39,7 @@ export function useStudioScriptNodeSave(nodeId: string, flowBinding?: StudioFlow
               ? { prompt: trimmed, resultSummary: trimmed.slice(0, 180) }
               : { documentContent: trimmed }),
             mediaKind: 'text',
-            status: 'success'
+            status: trimmed ? 'success' : 'empty'
           },
           true
         )
@@ -88,10 +88,10 @@ export function useStudioScriptNodeSave(nodeId: string, flowBinding?: StudioFlow
             return false
           }
         }
-        message.success('剧本已保存')
+        message.success(plainText ? '正文已保存' : '剧本已保存')
         return true
       })
     },
-    [canvasRuntime, flowBinding, nodeId, runtime, updateNodeData]
+    [canvasRuntime, flowBinding, nodeId, plainText, runtime, updateNodeData]
   )
 }

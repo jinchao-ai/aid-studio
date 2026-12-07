@@ -64,6 +64,18 @@ public class MediaVideoGenerateRequest {
     // 目标时长（可选，秒）。
     private Integer durationSeconds;
 
+    @JsonIgnore
+    @com.alibaba.fastjson2.annotation.JSONField(serialize = false, deserialize = false)
+    private transient Integer miniMaxRegenerationInputSeconds;
+
+    @JsonIgnore
+    @com.alibaba.fastjson2.annotation.JSONField(serialize = false, deserialize = false)
+    private transient Integer miniMaxRegenerationInputImages;
+
+    @JsonIgnore
+    @com.alibaba.fastjson2.annotation.JSONField(serialize = false, deserialize = false)
+    private transient Map<String, Object> miniMaxRegenerationBody;
+
     // 目标画幅比例（可选）：如 16:9、9:16。
     private String aspectRatio;
 

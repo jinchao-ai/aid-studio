@@ -1,5 +1,6 @@
 import type { StudioCanvasNode, StudioComposerRef, StudioNodeData } from '@/types/studio'
 import { studioNodeToComposerRef } from '@/utils/studio/studioReferencePicker'
+import { isComposerRefStripVisible, studioComposerRefNodeId } from './studioComposerRefs'
 
 export interface CanvasVideoNodeLinks {
   imageCount: number
@@ -35,10 +36,13 @@ type CanvasVideoReferenceInput = {
  * 正文 mention 不算连接；同一节点只保留一份。
  */
 export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): StudioComposerRef[] {
-  const own = (input.node.data.composerRefs ?? []).map(ref => ({ ...ref }))
   // Resolve legacy attachments against their source, including video nodes
   // saved before mediaKind was recorded on empty nodes.
   const byId = new Map((input.nodes ?? []).map((node) => [node.id, node]))
+  const own = (input.node.data.composerRefs ?? []).flatMap(ref => {
+    const nodeId = studioComposerRefNodeId(ref)
+    return nodeId && input.nodes && !byId.has(nodeId) ? [] : [{ ...ref, ...(nodeId ? { nodeId } : {}) }]
+  })
   for (const ref of own) {
     const sourceKind = ref.nodeId ? byId.get(ref.nodeId)?.data.kind : undefined
     if (sourceKind === 'style_library') {
@@ -100,7 +104,7 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): StudioC
 }
 
 export function canvasVideoReferenceAddDisabledReason(input: CanvasVideoReferenceInput, sourceNodeId?: string): string | undefined {
-  const videos = canvasVideoLinkedRefs(input).filter(ref => !ref.inputError && ref.mediaKind === 'video')
+  const videos = canvasVideoLinkedRefs(input).filter(ref => isComposerRefStripVisible(ref) && !ref.inputError && ref.mediaKind === 'video')
   if (sourceNodeId && videos.some(ref => ref.nodeId === sourceNodeId)) return undefined
   return videos.length ? CANVAS_VIDEO_REFERENCE_LIMIT_REASON : undefined
 }

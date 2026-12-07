@@ -62,6 +62,10 @@ public class MediaTaskResponse {
     // 文本生成结果：TEXT 类型任务成功时返回助手输出全文。
     private String textContent;
 
+    /** Optional ratio recommended by a native image prompt enhancement result. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String suggestedAspectRatio;
+
     /** 本轮函数调用；思考上下文只在首次同步结果中返回，历史查询不恢复。 */
     @lombok.ToString.Exclude
     @com.fasterxml.jackson.annotation.JsonIgnore

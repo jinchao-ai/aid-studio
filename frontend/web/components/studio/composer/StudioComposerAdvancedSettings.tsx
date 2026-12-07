@@ -1,7 +1,7 @@
 'use client'
 
 import { QuestionCircleOutlined } from '@ant-design/icons'
-import { Tooltip } from 'antd'
+import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
 
 export function StudioComposerAdvancedSettings({
   autoLinkEnabled,
@@ -16,11 +16,11 @@ export function StudioComposerAdvancedSettings({
       <div className="studio-composer-advanced__row">
         <div className="studio-composer-advanced__label">
           <span>智能引用 AutoLink</span>
-          <Tooltip title="自动匹配画布图片/视频节点名称，一键引用，省去手动 @ 的麻烦">
+          <StudioCanvasTooltip title="开启后，离开输入框或提交时可自动引用尚未引用的同名图片和视频节点">
             <button type="button" className="studio-composer-advanced__help" aria-label="智能引用说明">
               <QuestionCircleOutlined />
             </button>
-          </Tooltip>
+          </StudioCanvasTooltip>
         </div>
         <button
           type="button"

@@ -14,5 +14,7 @@ public class ImageOutputItem {
     private String name;
     private String description;
     private String outputFormat;
+    private String background;
     private Map<String, Object> boundingBox;
+    private Map<String, Object> textRecognition;
 }

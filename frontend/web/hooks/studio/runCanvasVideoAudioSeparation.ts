@@ -1,3 +1,4 @@
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
 import { message } from 'antd'
 import type { StudioCanvasNode } from '@/types/studio'
 import type { CanvasProjectWorkspaceRuntime } from './useCanvasProjectWorkspace'
@@ -38,8 +39,7 @@ export async function runCanvasVideoAudioSeparation(
   store.addConnection({ source: source.id, target: videoNodeId, sourceHandle: null, targetHandle: null }, 'reference')
   store.addConnection({ source: source.id, target: audioNodeId, sourceHandle: null, targetHandle: null }, 'reference')
   store.selectNodes([videoNodeId, audioNodeId])
-  window.requestAnimationFrame(() => window.dispatchEvent(
-    new CustomEvent('studio:focus-node', { detail: { nodeId: videoNodeId } })))
+  window.requestAnimationFrame(() => requestStudioNodeToolFocus(videoNodeId))
   const task = createStudioTask(`${source.data.title} · 音视频分离`, {
     nodeId: videoNodeId, targetNodeIds: [videoNodeId, audioNodeId], resultKind: 'video_audio',
     status: 'running', stage: '本地拆分音轨', progress: 0

@@ -14,15 +14,15 @@ const movingViewports = new WeakSet<Element>()
 const MEDIA_REQUESTS_PER_FRAME = 2
 
 function scheduleMediaRequests(root: Element, state: MediaObserver) {
-  if (movingViewports.has(root) || state.frame !== null || !state.visible.size) return
+  if (state.frame !== null || !state.visible.size) return
   state.frame = requestAnimationFrame(() => {
     state.frame = null
-    if (movingViewports.has(root)) return
+    const limit = movingViewports.has(root) ? 1 : MEDIA_REQUESTS_PER_FRAME
     let started = 0
     for (const element of state.visible) {
       state.visible.delete(element)
       state.targets.get(element)?.()
-      if (++started === MEDIA_REQUESTS_PER_FRAME) break
+      if (++started === limit) break
     }
     scheduleMediaRequests(root, state)
   })
@@ -38,7 +38,7 @@ export function setStudioMediaViewportMoving(root: Element, moving: boolean) {
   if (state) scheduleMediaRequests(root, state)
 }
 
-/** Read new media near the settled viewport. Keep existing previews during gestures. */
+/** Prioritize media near the viewport. Limit new reads while it moves. */
 export function useStudioMediaInView(host: RefObject<HTMLElement | null>, deferOffscreen: boolean) {
   const [requested, setRequested] = useState(false)
   useEffect(() => {

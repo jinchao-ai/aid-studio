@@ -13,6 +13,7 @@ import com.aid.media.provider.TextModelCapabilityValidator;
 import com.aid.media.provider.ReferenceAudioLimiter;
 import com.aid.media.util.ModelCapabilityResolver;
 import com.aid.media.util.ModelInputCapabilityValidator;
+import com.aid.media.util.ReferenceVideoTiming;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -186,27 +187,20 @@ public class VerifiedMediaInputService {
         List<ReferenceVideoInput> resolved = new ArrayList<>();
         Map<String, ReferenceVideoInput> prior = new LinkedHashMap<>();
         if (request.getResolvedReferenceVideos() != null) request.getResolvedReferenceVideos().forEach(value -> prior.put(value.getVideoUrl(), value));
-        BigDecimal total = BigDecimal.ZERO;
-        List<BigDecimal> durations = new ArrayList<>();
         for (String video : videos) {
             ReferenceVideoInput known = prior.get(video);
             if (known == null || known.getDurationMs() == null || known.getFileSizeBytes() == null || known.getWidth() == null || known.getHeight() == null || known.getFps() == null || known.getFormat() == null) {
                 var actual = metadata.inspect(video, "video");
                 known = new ReferenceVideoInput(known == null ? null : known.getRecordId(), video,
-                        actual.durationSeconds().multiply(BigDecimal.valueOf(1000)).setScale(0, RoundingMode.CEILING).longValueExact(),
+                        ReferenceVideoTiming.toDurationMillis(actual.durationSeconds()),
                         actual.sizeBytes(), actual.width(), actual.height(), actual.fps(), actual.format());
             }
             resolved.add(known);
             totalBytes = Math.addExact(totalBytes, known.getFileSizeBytes());
-            BigDecimal seconds = BigDecimal.valueOf(known.getDurationMs()).divide(BigDecimal.valueOf(1000));
-            total = total.add(seconds);
-            durations.add(seconds);
         }
         request.setResolvedReferenceVideos(resolved);
         Map<String, Object> options = new LinkedHashMap<>(request.getOptions());
-        options.put("referenceVideoDurations", durations);
-        options.put("referenceVideoSeconds", total);
-        options.put("inputVideoSeconds", total);
+        ReferenceVideoTiming.applyToOptions(options, resolved);
         request.setOptions(options);
         for (JsonNode rule : rules) range(rule, null, "maxInputMediaTotalFileSizeMb", BigDecimal.valueOf(totalBytes).divide(MB));
     }

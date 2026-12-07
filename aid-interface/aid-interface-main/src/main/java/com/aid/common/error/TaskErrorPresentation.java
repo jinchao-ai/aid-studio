@@ -2,6 +2,7 @@ package com.aid.common.error;
 
 import cn.hutool.core.util.StrUtil;
 import com.aid.common.exception.ServiceException;
+import com.aid.common.utils.UserFacingErrorMessage;
 
 import java.util.Objects;
 
@@ -31,7 +32,7 @@ public final class TaskErrorPresentation
         TaskErrorResult result = ErrorNormalizer.classify(null, modelCode, -1, rawMessage);
         if (isGeneric(result))
         {
-            return StrUtil.blankToDefault(fallbackMessage, "任务执行异常");
+            return UserFacingErrorMessage.localize(fallbackMessage, "任务执行异常");
         }
         return result.getUserMessage();
     }
@@ -107,7 +108,8 @@ public final class TaskErrorPresentation
         String message = switch (StrUtil.blankToDefault(result.getErrorCode(), ""))
         {
             case "USER_PREHOLD_BALANCE_NOT_ENOUGH", "USER_BALANCE_NOT_ENOUGH" -> "账户余额不足";
-            case "USER_INPUT_INVALID" -> "生成设置有误，请调整";
+            case "USER_INPUT_INVALID" -> UserFacingErrorMessage.INTEGER_TIMESTAMP_ONLY.equals(result.getUserMessage())
+                    ? UserFacingErrorMessage.INTEGER_TIMESTAMP_ONLY : "生成设置有误，请调整";
             case "USER_CONTENT_VIOLATION" -> "内容需调整后重试";
             case "USER_FILE_FORMAT_INVALID" -> "文件格式不支持";
             case "USER_FILE_TOO_LARGE" -> "文件过大，请压缩";
@@ -135,7 +137,7 @@ public final class TaskErrorPresentation
             case "OSS_PERSIST_FAILED" -> "结果保存失败，重新生成";
             case "PERSIST_FAILED" -> "任务保存失败，重新提交";
             case "TASK_INTERRUPTED" -> "任务已中断，重新发起";
-            default -> StrUtil.blankToDefault(fallbackMessage, "任务执行异常");
+            default -> UserFacingErrorMessage.localize(fallbackMessage, "任务执行异常");
         };
         return StrUtil.sub(message, 0, EXCEPTION_MESSAGE_MAX_LENGTH);
     }

@@ -1,6 +1,6 @@
 'use client'
 
-import { LinkOutlined } from '@ant-design/icons'
+import { SelectOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 import { useStudioModels } from '@/hooks/studio/useStudioCatalog'
 import { useStudioImageActions } from '@/hooks/studio/useStudioImageActions'
@@ -80,7 +80,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
       }}
       topLeft={
         <>
-          <StudioComposerChip icon={<StudioChromeIcon name="link" fallback={<LinkOutlined />} />} label={pickingRef ? '点选参考节点' : '参考'} active={pickingRef} onClick={togglePicking} />
+          <StudioComposerChip icon={<StudioChromeIcon name="reference" fallback={<SelectOutlined />} />} label={pickingRef ? '点选参考节点' : '参考'} active={pickingRef} onClick={togglePicking} />
           <StudioStylePicker node={node} />
           {canvasRuntime ? <StudioCameraMovePanel imageOnly /> : null}
         </>

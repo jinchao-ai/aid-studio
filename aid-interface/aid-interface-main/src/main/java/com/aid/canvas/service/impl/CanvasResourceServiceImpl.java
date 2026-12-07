@@ -36,6 +36,7 @@ import com.aid.common.core.domain.ApiErrorDetails;
 import com.aid.common.exception.ServiceException;
 import com.aid.common.aid.oss.util.MediaUrlResolver;
 import com.aid.media.service.VerifiedMediaMetadataService;
+import com.aid.media.util.ReferenceVideoTiming;
 import com.alibaba.fastjson2.JSON;
 import lombok.RequiredArgsConstructor;
 import org.apache.pdfbox.Loader;
@@ -474,7 +475,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
 
     private static boolean completeVideoMetadata(CanvasResource resource) {
         Map<String, Object> metadata = parseMetadata(resource.getMetadataJson());
-        return positive(metadata.get("durationSeconds")) && positive(metadata.get("width"))
+        return ReferenceVideoTiming.readDurationMillis(metadata.get("durationMs"), metadata.get("durationSeconds")) != null
+                && positive(metadata.get("width"))
                 && positive(metadata.get("height")) && positive(metadata.get("fps"))
                 && positive(resource.getFileSize()) && validVideoFormat(metadata.get("format"));
     }
@@ -560,7 +562,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
 
     private static Map<String, Object> videoMetadata(VerifiedMediaMetadataService.Metadata video) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("durationSeconds", video.durationSeconds());
+        long durationMs = ReferenceVideoTiming.toDurationMillis(video.durationSeconds());
+        result.put("durationMs", durationMs);
+        result.put("durationSeconds", ReferenceVideoTiming.toWholeSeconds(durationMs));
         result.put("width", video.width());
         result.put("height", video.height());
         result.put("fps", video.fps());
@@ -677,7 +681,15 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         result.put("resourceUrl", com.aid.canvas.runtime.CanvasModelAccessUrl.resolve(resource.getId(),resource.getStorageUrl(),resource.getMediaType()));
         result.put("fileSize", resource.getFileSize());
         result.put("mimeType", resource.getMimeType());
-        result.put("metadata", resource.getMetadataJson() == null ? Map.of() : JSON.parseObject(resource.getMetadataJson()));
+        Map<String, Object> metadata = parseMetadata(resource.getMetadataJson());
+        if ("VIDEO".equals(resource.getMediaType())) {
+            Long durationMs = ReferenceVideoTiming.readDurationMillis(metadata.get("durationMs"), metadata.get("durationSeconds"));
+            if (durationMs != null) {
+                metadata.put("durationMs", durationMs);
+                metadata.put("durationSeconds", ReferenceVideoTiming.toWholeSeconds(durationMs));
+            }
+        }
+        result.put("metadata", metadata);
         result.put("status", resource.getStatus());
         return result;
     }
@@ -732,6 +744,7 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                     }
                 }
                 case "txt" -> new TrustedFileMetadata("text/plain", 1);
+                case "srt" -> new TrustedFileMetadata("application/x-subrip", 1);
                 default -> throw new ServiceException("文档格式不支持");
             };
         } catch (ServiceException error) {

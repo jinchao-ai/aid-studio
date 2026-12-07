@@ -38,6 +38,7 @@ import {
   rememberStudioMediaAspectRatio,
   STUDIO_GRID_STORYBOARD_MAX_HEIGHT,
   STUDIO_GRID_STORYBOARD_MIN_HEIGHT,
+  isStudioEmptyAspectNode,
   studioNodeDimensions
 } from '@/utils/studio/studioNodeLod'
 import { uploadAudioToOssWithToast, uploadImageToOssWithToast, uploadVideoToOssWithToast } from '@/utils/ossUpload'
@@ -141,7 +142,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [captureBusy, setCaptureBusy] = useState(false)
   const captureInFlight = useRef(false)
-  const [fullTextOpen, setFullTextOpen] = useState(false)
+  const [textWorkspace, setTextWorkspace] = useState<'closed' | 'open' | 'closing'>('closed')
   const [intrinsicMedia, setIntrinsicMedia] = useState<{ url: string; aspectRatio: number } | null>(null)
   const [resizePreview, setResizePreview] = useState<{ width: number; height: number } | null>(null)
   const [collapsedGalleryTaskId, setCollapsedGalleryTaskId] = useState<string | null>(null)
@@ -183,6 +184,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
   const galleryCollapsed = Boolean(cardData.canvasCurrentTaskId && collapsedGalleryTaskId === cardData.canvasCurrentTaskId)
   const intrinsicMediaAspectRatio = intrinsicMedia && intrinsicMedia.url === cardData.mediaUrl ? intrinsicMedia.aspectRatio : null
   const storedDimensions = studioNodeDimensions({ data: cardData }, intrinsicMediaAspectRatio)
+  const animateAspectSize = studioMode === 'free' && selected && !resizePreview && isStudioEmptyAspectNode(cardData)
   const [previewW, previewH] = (cardData.generationOptions?.aspectRatio || '16:9').split(/[:/]/).map(Number)
   const previewRatio = previewW > 0 && previewH > 0 ? previewW / previewH : 16 / 9
   const galleryColumns = Math.ceil(Math.sqrt(imageGallery.results.length))
@@ -214,6 +216,8 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
       cardData.prompt !== meta.defaultPrompt ? cardData.prompt : ''
     )
   const scriptNode = isStudioScriptContentNode(cardData)
+  const plainTextNode = cardData.kind === 'text' && !cardData.flowBinding
+  const canOpenTextWorkspace = cardData.kind !== 'storyboard_script' && (scriptNode || plainTextNode || Boolean(cardData.textEditingEnabled))
   const imagePendingNode = isStudioImagePendingNode(cardData)
   const imageHdConfigNode = isStudioImageHdConfigNode(cardData)
   const imageMattingPendingNode = isStudioImageMattingPendingNode(cardData)
@@ -325,11 +329,17 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
     generationOptions: cardData.generationOptions
   } : undefined), [cardData.canvasGenerationRetry, cardData.generationOptions, cardData.model,
     cardData.negativePrompt, cardData.prompt, retryKind])
-  const retryable = Boolean(canvasRuntime && retryConfig && !serverReadOnly && !cardData.canvasTransient && !cardData.mediaUrl
+  const resultSyncFailed = cardData.status === 'failed' && cardData.canvasLatestTaskStatus === 'SUCCEEDED'
+  const retryable = Boolean(canvasRuntime && (retryConfig || resultSyncFailed) && !serverReadOnly && !cardData.canvasTransient && !cardData.mediaUrl
     && (cardData.status === 'failed'
       || (cardData.status === 'empty' && ['CANCELLED', 'CANCELED'].includes(String(cardData.canvasLatestTaskStatus || '').toUpperCase()))))
   const retryGeneration = useCallback(() => {
-    if (!canvasRuntime || !retryConfig || !retryable) return
+    if (!canvasRuntime || !retryable) return
+    if (resultSyncFailed) {
+      void canvasRuntime.refreshWorkspace().catch((error: unknown) => message.error(apiErrorMessage(error, '刷新结果失败')))
+      return
+    }
+    if (!retryConfig) return
     useStudioUiStore.getState().updateNodeData(id, {
       ...(retryConfig.model ? { model: retryConfig.model } : {}),
       ...(retryConfig.negativePrompt ? { negativePrompt: retryConfig.negativePrompt } : {})
@@ -340,7 +350,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
       imageUpscale?: { sourceNodeId: string; modelCode: string; sourceWidth: number; sourceHeight: number; scale: 2 | 4 | 6 }
       imageEdit?: import('@/hooks/studio/useCanvasProjectWorkspace').CanvasImageEditInput
     }).catch((error: unknown) => message.error(apiErrorMessage(error, '重新生成失败')))
-  }, [canvasRuntime, id, retryConfig, retryable, selectNodes])
+  }, [canvasRuntime, id, resultSyncFailed, retryConfig, retryable, selectNodes])
   const canvasOnlyInFlow = studioMode === 'flow' && !data.flowBinding
   const uploadable = !serverReadOnly && !data.flowBinding && !data.mediaDerivation && !data.videoSubjectEdit && !data.audioEdit && data.videoPurpose !== 'depth_capture' && (
     data.kind === 'image'
@@ -615,6 +625,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
             mediaUrl: resource.resourceUrl, mediaKind: data.kind === 'voice' ? 'audio' : data.kind,
             mediaAspectRatio: aspectRatio ?? undefined, status: 'success', canvasTransient: false,
             errorMessage: undefined, resultSummary: file.name,
+            ...(!data.mediaUrl && (data.kind === 'image' || data.kind === 'video') ? { composerHidden: true } : {}),
             canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId)
           }, true)
           try { await canvasRuntime.saveNow() }
@@ -655,6 +666,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
               canvasTransient: false,
               errorMessage: undefined,
               resultSummary: file.name,
+              ...(!previousUrl ? { composerHidden: true } : {}),
               ...(resource ? { canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId) } : {})
             }, false)
             revokeObjectUrl(localUrl)
@@ -728,7 +740,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
       ref={shellRef}
       data-connection-tilt={connectionMotionTarget ? 'true' : undefined}
       data-connection-disabled={connectionDisabledReason ? 'true' : undefined}
-      className={`studio-node-shell${showExternalTitle ? ' studio-node-shell--titled' : ''}${scriptNode ? ' studio-node-shell--script' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' studio-node-shell--image' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${selected ? ' is-selected' : ''}`}
+      className={`studio-node-shell${animateAspectSize ? ' studio-node-shell--aspect-transition' : ''}${showExternalTitle ? ' studio-node-shell--titled' : ''}${scriptNode ? ' studio-node-shell--script' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' studio-node-shell--image' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${selected ? ' is-selected' : ''}`}
       style={{ width: dimensions.width, height: dimensions.height } as CSSProperties}
       onPointerMove={updateConnectionHandle}
       onPointerLeave={clearConnectionHandle}
@@ -761,7 +773,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
         className={`studio-node-card studio-node-card--${data.status} studio-node-card--media-${cardData.mediaKind ?? 'none'} studio-node-card--lod-${data.renderLod ?? 'full'}${generating ? ' studio-node-card--generating' : ''}${selected ? ' is-selected' : ''}${canvasOnlyInFlow ? ' is-canvas-only' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' studio-node-card--image-only' : ''}${showImageGallery ? ' studio-node-card--image-gallery' : ''}${showImageGallery && galleryCollapsed ? ' is-gallery-collapsed' : ''}${emptyPlaceholderNode ? ' studio-node-card--placeholder' : ''}${frameBreakdownNode ? ' studio-node-card--frame-breakdown' : ''}${scriptNode ? ' studio-node-card--script' : ''}${directorHasPreview ? ' studio-node-card--director-has-preview' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${cardData.imagePurpose === 'matting' && cardData.mediaUrl ? ' is-matting-result' : ''}${serverReadOnly ? ' is-server-readonly' : ''}${referencePicker ? referenceDisabledReason ? ' is-reference-disabled' : ' is-reference-candidate' : ''}`}
         aria-label={`${meta.label}节点：${data.title}`}
         aria-busy={generating || uploading}
-        style={{ width: dimensions.width, height: dimensions.height }}
+        style={animateAspectSize ? { width: '100%', height: '100%' } : { width: dimensions.width, height: dimensions.height }}
       >
         {studioMode === 'free' ? <span className={`studio-node-card__connection-mask${connectionDisabledReason ? ' is-visible' : ''}`} aria-hidden="true"><span>{connectionDisabledReason}</span></span> : null}
         {connectionMotionTarget ? <span className="studio-node-card__connection-glow" aria-hidden="true" /> : null}
@@ -873,7 +885,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
           videoRef={videoRef}
           onMediaIntrinsicSize={rememberIntrinsicMediaSize}
           onUpload={() => fileInputRef.current?.click()}
-          onViewText={() => setFullTextOpen(true)}
+          onViewText={() => setTextWorkspace('open')}
           onOpenStoryboardEditor={openStoryboardEditor}
           onGenerateVideo={
             data.kind === 'video' && data.flowBinding
@@ -918,14 +930,17 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
           onChange={(event) => void handleLocalFile(event)}
         />
       ) : null}
-      {(scriptNode || cardData.textEditingEnabled) && cardData.kind !== 'storyboard_script' && fullTextOpen ? (
+      {canOpenTextWorkspace && textWorkspace !== 'closed' ? (
         <StudioScriptNodeWorkspaceModal
-          open
+          open={textWorkspace === 'open'}
           nodeId={id}
           title={data.title}
           initialContent={textContent}
           flowBinding={cardData.flowBinding}
-          onClose={() => setFullTextOpen(false)}
+          plainText={plainTextNode && Boolean(cardData.textEditingEnabled)}
+          readOnly={serverReadOnly}
+          onClose={() => setTextWorkspace('closing')}
+          onExited={() => setTextWorkspace((state) => state === 'closing' ? 'closed' : state)}
         />
       ) : null}
       </article>
@@ -1140,7 +1155,7 @@ function StudioNodeBody({
         kind={data.kind}
         uploadable={false}
         onUpload={onUpload}
-        recoveryAction={{ label: '重新生成', onClick: onRetry }}
+        recoveryAction={{ label: data.canvasLatestTaskStatus === 'SUCCEEDED' ? '刷新结果' : '重新生成', onClick: onRetry }}
         statusMessage={data.status === 'failed'
           ? data.errorMessage || '生成未完成，请检查参数后重试'
           : '已取消本次生成'}

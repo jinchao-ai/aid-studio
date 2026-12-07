@@ -40,6 +40,24 @@
   }
 }
 
+@keyframes studio-canvas-surface-dismiss {
+  to { opacity: 0; translate: 0 var(--studio-canvas-dismiss-offset, 4px); }
+}
+
+.studio-workspace--free .studio-canvas [data-canvas-exiting] {
+  pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-workspace--free .studio-canvas [data-canvas-exiting] {
+    animation: studio-canvas-surface-dismiss 160ms cubic-bezier(.4, 0, .7, 1) both;
+  }
+}
+
+.studio-workspace--free .studio-canvas [data-canvas-exiting][data-placement='bottom'] {
+  --studio-canvas-dismiss-offset: -4px;
+}
+
 @keyframes studio-surface-expand {
   from { opacity: 0; transform: scaleY(.8); }
   to { opacity: 1; transform: scaleY(1); }

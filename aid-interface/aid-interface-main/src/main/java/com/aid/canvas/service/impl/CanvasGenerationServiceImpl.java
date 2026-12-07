@@ -61,6 +61,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Date;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     private org.springframework.beans.factory.ObjectProvider<com.aid.runtime.service.RuntimeToolRegistry> toolRegistries;
     private static final Set<String> TERMINAL = Set.of("SUCCEEDED", "FAILED", "CANCELLED");
     private static final Set<String> RESOURCE_MEDIA_TYPES = Set.of("IMAGE", "VIDEO", "AUDIO");
+    private static final Set<String> AUDIO_TRACK_OUTPUT_CAPABILITIES = Set.of("voice_only", "background_only", "voice_background");
     private static final long SUBMIT_INTENT_TIMEOUT_MILLIS = TimeUnit.MINUTES.toMillis(2);
     private final com.aid.media.provider.audio.OfficialAudioAttachmentService audioAttachments;
     private final CanvasMapper canvasMapper;
@@ -116,7 +118,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         Workspace workspace = accessService.requireWorkspace(input.getWorkspaceId(), userId, "OWNER", "EDITOR");
         accessService.requireFeature(userId, workspace.getProjectId(), "canvas.generate");
         var resources = resourceService.requireResources(workspace.getId(), input.getResourceIds(), userId);
-        var request = audioRequest(input.getRequest(), workspace, userId, "canvas:audio:quote:" + workspace.getId(), resources);
+        var request = audioRequest(input.getRequest(), audioFunction(input.getFuncCode()), workspace, userId,
+                "canvas:audio:quote:" + workspace.getId(), resources);
         return audioPrice(request);
     }
 
@@ -140,9 +143,15 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 if (recovered != null) return recovered;
             }
             var target = requireNode(workspace.getId(), node.objectId(), node.expectedVersion());
-            if (!isAudioNode(JSON.parseObject(target.getContentJson()))) throw new ServiceException("请选择音频节点");
+            String function = audioFunction(input.getFuncCode());
+            var content = JSON.parseObject(target.getContentJson());
+            if ("canvas.video.soundtrack".equals(function)) {
+                if (!"VIDEO".equalsIgnoreCase(content.getString("nodeType"))) throw new ServiceException("请选择视频节点");
+            } else if (!isAudioNode(content)) {
+                throw new ServiceException("请选择音频节点");
+            }
             var resources = resourceService.requireResources(workspace.getId(), input.getResourceIds(), userId);
-            var request = audioRequest(input.getRequest(), workspace, userId, callId, resources);
+            var request = audioRequest(input.getRequest(), function, workspace, userId, callId, resources);
             // 在节点占用、提交意图、冻结及上游生成之前拒绝契约、素材与价格错误。
             audioPrice(request);
             return submitPreparedGeneration(node, workspace, userId, "AUDIO", digest, callId,
@@ -158,10 +167,17 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     }
 
     private com.aid.media.dto.MediaAudioGenerateRequest audioRequest(
-            com.aid.media.dto.OfficialAudioGenerateRequest input, Workspace workspace, Long userId, String callId,
+            com.aid.media.dto.OfficialAudioGenerateRequest input, String function, Workspace workspace, Long userId, String callId,
             List<CanvasResource> resources) {
         var request = input.toInternal(userId);
-        request.setBusinessFuncCode("canvas.audio.generate");
+        request.setBusinessFuncCode(function);
+        if ("canvas.video.soundtrack".equals(function)) {
+            Object includes = request.getOptions().get("include");
+            var outputs = new java.util.LinkedHashSet<>();
+            if (includes instanceof List<?> list) outputs.addAll(list);
+            outputs.add("video_url");
+            request.getOptions().put("include", List.copyOf(outputs));
+        }
         request.setProjectId(workspace.getProjectId());
         request.setEpisodeId(0L);
         request.setBizTaskType("canvas_node");
@@ -174,12 +190,22 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         return request;
     }
 
+    private static String audioFunction(String requested) {
+        if (requested == null || requested.isBlank()) return "canvas.audio.generate";
+        if (Set.of("canvas.audio.generate", "canvas.audio.separation", "canvas.video.soundtrack").contains(requested)) return requested;
+        throw new ServiceException("不支持的画布音频业务");
+    }
+
     private void validateAudioResourceUrls(Object value, String key, Set<String> allowed) {
         if (value instanceof Map<?, ?> map) {
             for (var entry : map.entrySet()) validateAudioResourceUrls(entry.getValue(), String.valueOf(entry.getKey()), allowed);
         } else if (value instanceof List<?> list) {
             for (Object item : list) validateAudioResourceUrls(item, key, allowed);
-        } else if (value instanceof String text && (key.endsWith("url") || Set.of("video", "videos", "file").contains(key))) {
+        } else if (value instanceof String text && key.equals("reference_audio")
+                && (text.startsWith("file://") || text.startsWith("speaker://"))) {
+            // Official audio validates ownership and shared voices under the selected provider.
+        } else if (value instanceof String text && (key.endsWith("url")
+                || Set.of("video", "videos", "file", "reference_audio", "reference_image", "source_audio", "custom_subtitle").contains(key))) {
             if (!allowed.contains(text)) throw new ServiceException("音频素材未授权");
         } else if (key.endsWith("_base64") || key.endsWith("_data")) {
             throw new ServiceException("请上传素材文件");
@@ -583,22 +609,24 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         List<TaskBinding> bindings = canvasMapper.selectWorkspaceActiveTaskBindings(workspaceId);
         List<Long> taskIds = bindings.stream().map(TaskBinding::getTaskId).filter(Objects::nonNull).distinct().toList();
         Map<Long, AidMediaTask> tasks = loadTaskStates(taskIds, false);
-        if (!taskIds.isEmpty()) {
-            boolean settled = false;
-            for (AidMediaTask task : tasks.values()) {
-                if (!TERMINAL.contains(task.getStatus())) continue;
-                if (CanvasImageEditTaskGuard.isProtectionPending(task) || isMediaResultPending(task)) {
-                    settleTask(task.getId());
-                    continue;
-                }
+        Set<Long> unsettled = new HashSet<>();
+        boolean settled = false;
+        for (AidMediaTask task : tasks.values()) {
+            if (!TERMINAL.contains(task.getStatus())) continue;
+            try {
                 settleTask(task.getId());
-                settled = true;
+                settled |= !CanvasImageEditTaskGuard.isProtectionPending(task) && !isMediaResultPending(task);
+            } catch (ServiceException failure) {
+                // 单笔任务的登记事务已经回滚，保留绑定和占用，由原有对账流程继续处理。
+                unsettled.add(task.getId());
+                log.warn("工作区任务暂未完成结果登记: workspaceId={}, taskId={}",
+                        workspaceId, task.getId(), failure);
             }
-            if (settled) {
-                bindings = canvasMapper.selectWorkspaceActiveTaskBindings(workspaceId);
-                taskIds = bindings.stream().map(TaskBinding::getTaskId).filter(Objects::nonNull).distinct().toList();
-                tasks = loadTaskStates(taskIds, false);
-            }
+        }
+        if (settled) {
+            bindings = canvasMapper.selectWorkspaceActiveTaskBindings(workspaceId);
+            taskIds = bindings.stream().map(TaskBinding::getTaskId).filter(Objects::nonNull).distinct().toList();
+            tasks = loadTaskStates(taskIds, false);
         }
 
         Map<String, Map<String, Object>> latestByObject = new LinkedHashMap<>();
@@ -627,10 +655,10 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         for (TaskBinding binding : bindings) {
             if (latestByObject.containsKey(binding.getObjectId())) continue;
             AidMediaTask task = binding.getTaskId() == null ? null : tasks.get(binding.getTaskId());
-            boolean protectionPending = CanvasImageEditTaskGuard.isProtectionPending(task)
-                    || isMediaResultPending(task);
-            String status = task == null ? binding.getStatus()
-                    : protectionPending ? "PROCESSING" : publicStatus(task.getStatus());
+            boolean protectionPending = unsettled.contains(binding.getTaskId())
+                    || CanvasImageEditTaskGuard.isProtectionPending(task) || isMediaResultPending(task);
+            String status = protectionPending ? "PROCESSING"
+                    : task == null ? binding.getStatus() : publicStatus(task.getStatus());
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("objectId", binding.getObjectId());
             item.put("taskId", JsonSafeId.value(binding.getTaskId()));
@@ -986,13 +1014,18 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 canvasMapper.touchTaskBinding(binding.getId());
                 return;
             }
+            String resultMediaType = resultMediaType(binding, task);
             if ("SUCCEEDED".equals(task.getStatus()) && !isAudioTextResult(task) && RESOURCE_MEDIA_TYPES.contains(binding.getMediaType())) {
                 if (!matchesTaskMedia(binding, task)) {
                     throw new ServiceException("画布任务媒体类型不一致");
                 }
                 // Successful media is a workspace resource before it becomes the selected result.
                 // This keeps later quote/reference preparation read-only and makes retries idempotent.
-                registerMediaResults(binding, isLayerSplitTask(task));
+                boolean layerSplit = isLayerSplitTask(task);
+                int maximum = layerSplit
+                        ? (com.aid.media.util.Seedream55.matches(task.getModelName())
+                        ? com.aid.media.util.Seedream55.MAX_LAYER_IMAGES : 17) : 50;
+                registerMediaResults(binding, resultMediaType, layerSplit, maximum);
             }
             String resultUrl = "SUCCEEDED".equals(task.getStatus()) ? firstNonBlank(task.getOssUrl(), task.getOriginUrl()) : null;
             int changed = canvasMapper.completeTaskBinding(taskId, task.getStatus(), resultUrl);
@@ -1005,7 +1038,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 if (isAudioTextResult(task) || "TEXT".equals(binding.getMediaType()) && !"RUNTIME_RUN".equals(task.getBizTaskType())) {
                     autoApplyText(binding, task);
                 }
-                else autoSelectResult(binding);
+                else autoSelectResult(binding, resultMediaType);
             }
             afterCommit(() -> collaborationService.releaseTaskLock(binding.getWorkspaceId(), binding.getObjectId(), taskId));
         });
@@ -1055,9 +1088,28 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 && (task.getOssUrl() == null || task.getOssUrl().isBlank());
     }
 
-    private void registerMediaResults(TaskBinding binding, boolean layerSplit) {
+    /**
+     * 视频工具的计费和调度保留任务类型，音轨分离的结果登记使用已保存的能力类型。
+     * 历史绑定也从原请求快照解析，复用已转存的结果。
+     */
+    private static String resultMediaType(TaskBinding binding, AidMediaTask task) {
+        String taskType = binding.getMediaType();
+        if (!"VIDEO".equals(taskType) || !"VIDEO".equals(task.getMediaType()) || isBlank(task.getRequestJson())) {
+            return taskType;
+        }
+        try {
+            var request = JSON.parseObject(task.getRequestJson());
+            String capability = request == null ? null : request.getString("capabilityCode");
+            if (capability != null && AUDIO_TRACK_OUTPUT_CAPABILITIES.contains(capability)) return "AUDIO";
+        } catch (com.alibaba.fastjson2.JSONException invalidSnapshot) {
+            // 未能识别能力时沿用原类型校验。
+        }
+        return taskType;
+    }
+
+    private void registerMediaResults(TaskBinding binding, String resultMediaType, boolean layerSplit, int maximum) {
         List<Map<String, Object>> results = canvasMapper.selectMediaResultsByTaskIds(List.of(binding.getTaskId()));
-        if (results.isEmpty() || results.size() > (layerSplit ? 17 : 50)) {
+        if (results.isEmpty() || results.size() > maximum) {
             throw new ServiceException(layerSplit ? "图层分离结果数量无效" : "画布媒体结果数量无效");
         }
         for (Map<String, Object> stored : results) {
@@ -1067,7 +1119,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             String mediaType = Objects.toString(stored.get("mediaType"), "").toUpperCase();
             if (resultId == null || ossUrl.isBlank() || layerSplit && metadataJson.isBlank()
                     || !(RESOURCE_MEDIA_TYPES.contains(mediaType) || "AUDIO".equals(binding.getMediaType()) && "FILE".equals(mediaType))
-                    || !"AUDIO".equals(binding.getMediaType()) && !Objects.equals(binding.getMediaType(), mediaType)) {
+                    || !"AUDIO".equals(binding.getMediaType()) && !Objects.equals(resultMediaType, mediaType)) {
                 throw new ServiceException("画布媒体结果尚未完整保存");
             }
             CanvasResource resource = new CanvasResource();
@@ -1268,7 +1320,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     }
 
     /** 成功结果只在输入版本仍未变化且节点尚无当前结果时自动选中，迟到结果只保留在历史。 */
-    private void autoSelectResult(TaskBinding binding) {
+    private void autoSelectResult(TaskBinding binding, String resultMediaType) {
         if (binding.getTaskId() == null) return;
         List<Map<String, Object>> results = canvasMapper.selectMediaResultsByTaskIds(List.of(binding.getTaskId()));
         if (results.isEmpty()) return;
@@ -1278,7 +1330,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         if (node == null || node.getDeleted() == 1 || !Objects.equals(node.getObjectVersion(), binding.getInputObjectVersion())) return;
         NodeResultSelection existing = canvasMapper.selectNodeResultSelection(binding.getWorkspaceId(), binding.getObjectId());
         if (existing != null && Objects.equals(existing.getInputObjectVersion(), node.getObjectVersion())) return;
-        Map<String, Object> primary = results.stream().filter(result -> Objects.equals(binding.getMediaType(), result.get("mediaType")))
+        Map<String, Object> primary = results.stream().filter(result -> Objects.equals(resultMediaType, result.get("mediaType")))
                 .findFirst().orElse(null);
         if (primary == null) return;
         Long resultId = asLong(primary.get("resultId"));
@@ -1584,6 +1636,16 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         }
         request.setBusinessFuncCode(route.funcCode());
         request.setCapabilityCode(route.capabilityCode());
+        if ("ENHANCE".equals(tool.getOperation()) && "MiniMax-H3".equalsIgnoreCase(request.getModelName())) {
+            var output = "MEDIA_RESULT".equals(source.getSourceType()) && source.getSourceId() != null
+                    ? canvasMapper.selectMediaResultForNode(workspaceId, tool.getSourceObjectId(), source.getSourceId()) : null;
+            Long sourceTaskId = output == null ? null : asLong(output.get("taskId"));
+            if (sourceTaskId == null) throw new ServiceException("请选择 H3 生成的 768P 视频结果");
+            Map<String, Object> options = new LinkedHashMap<>(
+                    request.getOptions() == null ? Map.of() : request.getOptions());
+            options.put("sourceTaskId", sourceTaskId.toString());
+            request.setOptions(options);
+        }
         if ("SUBTITLE_AUTO".equals(tool.getOperation()) || "SUBTITLE_REGION".equals(tool.getOperation())) {
             String expected = "SUBTITLE_AUTO".equals(tool.getOperation()) ? "AUTO" : "CUSTOM";
             Object actual = request.getOptions() == null ? null : request.getOptions().get("eraseMode");
@@ -1656,6 +1718,10 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         canonical.put("request", request);
         if (base instanceof CanvasRequests.GenerateVideo video && video.getVideoTool() != null) {
             canonical.put("videoTool", video.getVideoTool());
+        }
+        if (base instanceof CanvasRequests.GenerateAudio audio && audio.getFuncCode() != null
+                && !"canvas.audio.generate".equals(audio.getFuncCode())) {
+            canonical.put("funcCode", audio.getFuncCode());
         }
         return sha256(JSON.toJSONString(canonical));
     }

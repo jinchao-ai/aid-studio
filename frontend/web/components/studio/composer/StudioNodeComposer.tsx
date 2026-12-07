@@ -10,6 +10,7 @@ import { StudioScriptComposer } from './StudioScriptComposer'
 import { StudioSimpleComposer } from './StudioSimpleComposer'
 import { StudioSmartEditComposer } from './StudioSmartEditComposer'
 import { StudioVideoComposer } from './StudioVideoComposer'
+import { StudioAudioComposer } from './StudioAudioComposer'
 import { StudioVideoSubjectComposer } from './StudioVideoSubjectComposer'
 import { StudioFlowComposerRouter } from '@/components/studio/flow/composer/StudioFlowComposerRouter'
 import './studio-composer.css'
@@ -21,7 +22,11 @@ export function StudioNodeComposer({ node }: { node: StudioCanvasNode }) {
   switch (node.data.kind) {
     case 'smart_edit': content = <StudioSmartEditComposer node={node} />; break
     case 'image': content = <StudioImageComposer node={node} />; break
-    case 'video': content = node.data.videoSubjectEdit ? <StudioVideoSubjectComposer node={node} /> : <StudioVideoComposer node={node} />; break
+    case 'video':
+      content = node.data.videoSubjectEdit ? <StudioVideoSubjectComposer node={node} />
+        : node.data.generationOptions?.audioFunction === 'canvas.video.soundtrack' ? <StudioAudioComposer node={node} />
+        : <StudioVideoComposer node={node} />
+      break
     case 'storyboard_script': content = <StudioScriptComposer node={node} />; break
     case 'director': content = <StudioDirectorComposer node={node} />; break
     case 'style_library':

@@ -21,6 +21,7 @@ import {
   resolveStudioComposerModelFromNode
 } from '@/utils/studio/studioComposerDefaultModel'
 import { resolveStudioParamsPanelOptions } from '@/utils/studio/studioGenerationOptions'
+import { studioImageOutputOptions } from '@/utils/studio/studioCanvasGenerationParameters'
 import { getStudioComposerPopupContainer } from '@/utils/studio/studioComposerPopupContainer'
 import {
   readRecommendedDurationSeconds,
@@ -101,6 +102,13 @@ export function StudioParamsPopover({
   const qualityOptions = imageSize?.qualityOptions ?? panelQualities
   const activeRatio = imageSize?.aspectRatio ?? value.aspectRatio
   const activeQuality = imageSize?.quality ?? value.quality
+  const imageControls = mode === 'image' ? studioImageOutputOptions(model) : []
+  const imageOptions = value.imageParameters ?? {}
+  const setImageOption = (name: string, option: string | boolean) => {
+    const next = { ...imageOptions, [name]: option }
+    if (name === 'background' && option === 'transparent') next.output_format = 'png'
+    onChange({ ...value, imageParameters: next })
+  }
 
   const durationValues = [...new Set(durationSelectOptions
     .map((item) => Number(item.value))
@@ -225,7 +233,7 @@ export function StudioParamsPopover({
             </ParamGroup>
           ) : null}
           {supportsDuration ? (
-            <ParamGroup title={resolvedRecommendedDuration == null ? '秒数' : `秒数 · 推荐 ${resolvedRecommendedDuration}s`}>
+            <ParamGroup title={resolvedRecommendedDuration == null ? '视频时长' : `视频时长 · 推荐 ${resolvedRecommendedDuration}s`}>
               {supportsAutomaticDuration && <button type="button" aria-pressed={value.duration === -1} className={value.duration === -1 ? 'is-active' : ''}
                 onClick={() => onChange({ ...value, duration: -1 })}>自动时长</button>}
               {supportsAutomaticDuration && durationValues.length > 0 && <button type="button"
@@ -275,13 +283,37 @@ export function StudioParamsPopover({
                   type="button"
                   aria-pressed={activeQuality === quality}
                   className={activeQuality === quality ? 'is-active' : ''}
-                  onClick={() => onChange({ ...value, quality, ...(imageSize ? { aspectRatio: imageSize.aspectRatio } : {}) })}
+                  onClick={() => onChange({ ...value, quality, imageCustomSize: undefined, ...(imageSize ? { aspectRatio: imageSize.aspectRatio } : {}) })}
                 >
                   <span>{formatQualityLabel(label)}</span>
                 </button>
               ))}
             </ParamGroup>
           ) : null}
+          {imageControls.length && resolveCapabilityRecord(model).allowCustomWH ? (
+            <ParamGroup title="自定义尺寸">
+              <input type="text" aria-label="自定义尺寸（宽x高）" placeholder="宽x高，例如 1280x720"
+                value={value.imageCustomSize ?? ''} maxLength={30}
+                onChange={(event) => onChange({ ...value, imageCustomSize: event.target.value })} />
+            </ParamGroup>
+          ) : null}
+          {imageControls.map((parameter) => (
+            <ParamGroup key={parameter.name} title={parameter.label}>
+              {(parameter.type === 'boolean' ? [true, false] : parameter.choices ?? []).map((option) => {
+                if (typeof option !== 'string' && typeof option !== 'boolean') return null
+                const selected = (imageOptions[parameter.name] ?? parameter.defaultValue) === option
+                return (
+                  <button key={String(option)} type="button" aria-pressed={selected}
+                    className={selected ? 'is-active' : ''}
+                    disabled={parameter.name === 'output_format' && option === 'jpeg' && imageOptions.background === 'transparent'}
+                    onClick={() => setImageOption(parameter.name, option)}>
+                    {option === true ? '开启' : option === false ? '关闭'
+                      : option === 'auto' ? '自动' : option === 'transparent' ? '透明' : option === 'opaque' ? '不透明' : option.toUpperCase()}
+                  </button>
+                )
+              })}
+            </ParamGroup>
+          ))}
         </div>
       }
     >
@@ -289,7 +321,7 @@ export function StudioParamsPopover({
         <span className={`studio-composer-chip-trigger studio-composer-chip-trigger--params-${mode}`}>
           <StudioComposerChip
             className={`studio-composer-chip--params studio-composer-chip--params-${mode}`}
-            icon={<StudioChromeIcon name="skillSettings" fallback={<ControlOutlined />} />}
+            icon={<StudioChromeIcon name="generationParams" fallback={<ControlOutlined />} />}
             label={chipLabel}
             aria-label={`生成参数：${chipLabel}`}
             aria-haspopup="dialog"
@@ -311,11 +343,8 @@ function StudioVideoDurationSlider({ values, value, disabled, onCommit }: {
   const preview = draft ?? value
   const first = values[0]
   const last = values[values.length - 1]
-  const marks = useMemo(() => Object.fromEntries(values.map((duration) => [duration, {
-    // A non-empty label keeps sparse model durations selectable with step=null.
-    label: `${duration}s`,
-    ...(duration !== first && duration !== last ? { style: { display: 'none' } } : {})
-  }])), [first, last, values])
+  // Keep the model's exact selectable seconds, including gaps between valid durations.
+  const marks = Object.fromEntries(values.map(duration => [duration, `${duration}s`]))
 
   return (
     <div className="studio-video-duration">
@@ -333,16 +362,12 @@ function StudioVideoDurationSlider({ values, value, disabled, onCommit }: {
           onChange={setDraft}
           onChangeComplete={(duration) => {
             setDraft(null)
-            onCommit(duration)
+            if (duration !== value) onCommit(duration)
           }}
         />
       ) : null}
-      <span
-        className="studio-video-duration__value"
-        data-duration={first === last ? undefined : disabled ? '自动' : `${preview}s`}
-        aria-hidden={first !== last || undefined}
-      >
-        {first === last ? disabled ? '自动' : `${first} 秒` : null}
+      <span className="studio-video-duration__value" aria-hidden={first !== last || undefined}>
+        {disabled ? '自动' : `${preview} 秒`}
       </span>
     </div>
   )

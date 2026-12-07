@@ -111,39 +111,24 @@ export function placeStudioNodeAgentDock(
   return { left, top, width, height, placement: 'bottom' }
 }
 
-/** Favor the bottom of the node, with a reachable dock when either edge clips it.
- * Keep the toolbar out of the upper placement and use the same viewport for
- * positioning and the composer's scroll limit.
- */
+/** The creation dock stays attached to the node, including during pan and zoom. */
 export function placeStudioNodeCreationDock(
   selection: StudioAgentDockRect,
   viewport: StudioAgentDockRect,
   size: { width: number; height: number },
-  options: { expanded?: boolean; constrainAvailableHeight?: boolean; keepRecoveryEntryVisible?: boolean; reservedAbove?: StudioAgentDockRect | null } = {}
+  options: { expanded?: boolean; constrainAvailableHeight?: boolean } = {}
 ): StudioNodeAgentExpandedPosition {
-  const expanded = Boolean(options.expanded)
-  const height = expanded ? Math.max(size.height, 430) : Math.max(1, size.height)
+  const height = options.expanded ? Math.max(size.height, 430) : Math.max(1, size.height)
   const position = placeStudioNodeAgentDock(selection, viewport, { ...size, height })
-  const margin = Math.min(VIEWPORT_MARGIN, Math.max(0, (viewport.height - 1) / 2))
-  const topLimit = viewport.top + margin
-  const bottomLimit = viewport.bottom - margin
-  const belowTop = clamp(position.top, topLimit, bottomLimit)
-  const below = bottomLimit - belowTop
-  if (!options.keepRecoveryEntryVisible) {
-    return { ...position, availableHeight: options.constrainAvailableHeight ? Math.max(1, below) : Math.max(height, below) }
-  }
-  const aboveBottom = clamp(
-    Math.min(selection.top, options.reservedAbove?.top ?? Infinity) - STUDIO_NODE_AGENT_DOCK_GAP_PX,
-    topLimit, bottomLimit
-  )
-  const above = aboveBottom - topLimit
-  if (below >= height) return { ...position, top: belowTop, availableHeight: below }
-  if (above >= height || above > below && above >= STUDIO_NODE_AGENT_DOCK_EXPAND_ONLY_THRESHOLD_PX) {
-    return { ...position, top: aboveBottom - Math.min(height, above), placement: 'top', availableHeight: above }
-  }
-  if (below >= STUDIO_NODE_AGENT_DOCK_EXPAND_ONLY_THRESHOLD_PX) return { ...position, top: belowTop, availableHeight: below }
-  const availableHeight = Math.max(1, Math.min(height, bottomLimit - topLimit))
-  return { ...position, top: clamp(position.top, topLimit, bottomLimit - availableHeight), availableHeight }
+  const below = viewport.bottom - VIEWPORT_MARGIN - position.top
+  return { ...position, availableHeight: options.constrainAvailableHeight ? Math.max(1, below) : Math.max(height, below) }
+}
+
+/** Reveal the bottom dock once on entry without moving the node in world coordinates. */
+export function studioNodeDockRevealOffset(selection: StudioAgentDockRect, viewport: StudioAgentDockRect): number {
+  if (selection.top >= viewport.bottom || selection.bottom <= viewport.top) return 0
+  const height = Math.min(STUDIO_NODE_AGENT_DOCK_RESTING_HEIGHT_PX, viewport.height * 0.45)
+  return Math.max(0, selection.bottom + STUDIO_NODE_AGENT_DOCK_GAP_PX + height + VIEWPORT_MARGIN - viewport.bottom)
 }
 
 /** Expanded editors prefer the side that can keep the fixed action bar in view. */

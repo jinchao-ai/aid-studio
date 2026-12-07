@@ -820,13 +820,17 @@ cleanup_active_stage() {
   ACTIVE_DOCKER_CONTAINER=""
   ACTIVE_STAGE_PAUSED=no
   if [ -n "$ACTIVE_HOST_PID" ] && kill -0 "$ACTIVE_HOST_PID" >/dev/null 2>&1; then
-    kill -CONT "$ACTIVE_HOST_PID" >/dev/null 2>&1 || true
-    kill -TERM "$ACTIVE_HOST_PID" >/dev/null 2>&1 || true
+    if [ -z "$ACTIVE_HOST_CGROUP_MODE" ]; then
+      kill -KILL "$ACTIVE_HOST_PID" 2>/dev/null || true
+    else
+      kill -TERM "$ACTIVE_HOST_PID" 2>/dev/null || true
+      kill -CONT "$ACTIVE_HOST_PID" 2>/dev/null || true
+    fi
   fi
   terminate_direct_host_cgroup
   if [ -n "$ACTIVE_HOST_UNIT" ] && command -v systemctl >/dev/null 2>&1; then
-    systemctl stop "$ACTIVE_HOST_UNIT.scope" >/dev/null 2>&1 || true
-    systemctl reset-failed "$ACTIVE_HOST_UNIT.scope" >/dev/null 2>&1 || true
+    systemctl stop "$ACTIVE_HOST_UNIT" >/dev/null 2>&1 || true
+    systemctl reset-failed "$ACTIVE_HOST_UNIT" >/dev/null 2>&1 || true
   fi
   ACTIVE_HOST_PID=""
   if [ -n "$ACTIVE_HOST_PID_FILE" ]; then rm -f -- "$ACTIVE_HOST_PID_FILE"; fi
@@ -949,9 +953,15 @@ self_cgroup1_path() {
 
 write_and_verify() {
   control_file="$1"; expected="$2"
-  printf '%s\n' "$expected" > "$control_file" 2>/dev/null || return 1
-  actual="$(sed -n '1p' "$control_file" 2>/dev/null)"
-  [ "$actual" = "$expected" ]
+  if [ ! -f "$control_file" ]; then
+    warn "cgroup控制文件缺失：$control_file；检查父层控制器是否已委派"
+    return 1
+  fi
+  actual="$(sed -n '1p' "$control_file")" || { warn "cgroup读取失败：$control_file"; return 1; }
+  [ "$actual" != "$expected" ] || return 0
+  printf '%s\n' "$expected" > "$control_file" || { warn "cgroup写入失败：$control_file，当前=$actual，目标=$expected"; return 1; }
+  actual="$(sed -n '1p' "$control_file")" || { warn "cgroup回读失败：$control_file"; return 1; }
+  [ "$actual" = "$expected" ] || { warn "cgroup回读不符：$control_file，实际=$actual，目标=$expected"; return 1; }
 }
 
 configure_cgroup_v2() {
@@ -960,9 +970,6 @@ configure_cgroup_v2() {
   memory_max_bytes=$((STAGE_MEMORY_MAX_MB * 1024 * 1024))
   swap_max_bytes=$((STAGE_SWAP_MAX_MB * 1024 * 1024))
   cpu_quota=$((STAGE_CPU_MILLI * 100))
-  for control_file in cpu.max memory.high memory.max pids.max; do
-    [ -f "$cgroup_path/$control_file" ] || return 1
-  done
   write_and_verify "$cgroup_path/cpu.max" "$cpu_quota 100000" || return 1
   write_and_verify "$cgroup_path/memory.high" "$memory_high_bytes" || return 1
   write_and_verify "$cgroup_path/memory.max" "$memory_max_bytes" || return 1
@@ -1031,32 +1038,34 @@ configure_cgroup_v1() {
 wait_for_stopped_process() {
   runner_pid="$1"; attempts=0
   while [ "$attempts" -lt 100 ]; do
-    [ -r "/proc/$runner_pid/status" ] || return 1
+    [ -r "/proc/$runner_pid/status" ] || { warn "等待暂停失败：进程 $runner_pid 已退出"; return 1; }
     process_state="$(awk '/^State:/ { print $2; exit }' "/proc/$runner_pid/status" 2>/dev/null)"
     case "$process_state" in T|t) return 0 ;; esac
     sleep 0.1
     attempts=$((attempts + 1))
   done
+  warn "等待暂停超时：PID=$runner_pid，最后状态=${process_state:-未知}"
   return 1
 }
 
 wait_for_stage_pid_file() {
   pid_file="$1"; runner_pid="$2"; attempts=0
   while [ "$attempts" -lt 100 ]; do
-    kill -0 "$runner_pid" >/dev/null 2>&1 || return 1
+    kill -0 "$runner_pid" 2>/dev/null || { warn "启动包装进程 $runner_pid 已退出，未就绪的PID文件=$pid_file"; return 1; }
     if [ -s "$pid_file" ]; then
       HOST_COMMAND_PID="$(sed -n '1p' "$pid_file" 2>/dev/null)"
-      case "$HOST_COMMAND_PID" in ''|*[!0-9]*) return 1 ;; esac
+      case "$HOST_COMMAND_PID" in ''|*[!0-9]*) warn "PID文件格式无效：$pid_file"; return 1 ;; esac
       wait_for_stopped_process "$HOST_COMMAND_PID" && return 0
     fi
     sleep 0.1
     attempts=$((attempts + 1))
   done
+  warn "PID文件未就绪：$pid_file，包装进程=$runner_pid"
   return 1
 }
 
 systemd_control_group() {
-  systemctl show -p ControlGroup "$1.scope" 2>/dev/null | sed -n 's/^ControlGroup=//p' | head -n 1
+  systemctl show -p ControlGroup "$1" | sed -n 's/^ControlGroup=//p' | head -n 1
 }
 
 prepare_v1_paths_for_relative_group() {
@@ -1075,23 +1084,44 @@ setup_systemd_host_cgroup() {
   command_pid="$1"; unit_name="$2"
   wait_for_stopped_process "$command_pid" || return 1
   relative_group="$(systemd_control_group "$unit_name")"
-  [ -n "$relative_group" ] || return 1
+  [ -n "$relative_group" ] || { warn "systemd未返回ControlGroup：$unit_name"; return 1; }
   cgroup2_mount="$(find_cgroup2_mount)"
   if [ -n "$cgroup2_mount" ]; then
     HOST_V2_CGROUP="$cgroup2_mount$relative_group"
-    [ -d "$HOST_V2_CGROUP" ] || return 1
+    [ -d "$HOST_V2_CGROUP" ] || { warn "systemd控制组在当前挂载中不可见：$HOST_V2_CGROUP"; return 1; }
     configure_cgroup_v2 "$HOST_V2_CGROUP" || return 1
-    grep -Fqx "$command_pid" "$HOST_V2_CGROUP/cgroup.procs" 2>/dev/null || return 1
+    grep -Fqx "$command_pid" "$HOST_V2_CGROUP/cgroup.procs" || { warn "进程 $command_pid 未在 $HOST_V2_CGROUP/cgroup.procs 中"; return 1; }
     ACTIVE_HOST_CGROUP_MODE=systemd-v2
   else
     prepare_v1_paths_for_relative_group "$relative_group" || return 1
     configure_cgroup_v1 "$HOST_CPU_CGROUP" "$HOST_MEMORY_CGROUP" "$HOST_PIDS_CGROUP" "$HOST_IO_CGROUP" || return 1
-    grep -Fqx "$command_pid" "$HOST_CPU_CGROUP/tasks" 2>/dev/null || return 1
-    grep -Fqx "$command_pid" "$HOST_MEMORY_CGROUP/tasks" 2>/dev/null || return 1
-    grep -Fqx "$command_pid" "$HOST_PIDS_CGROUP/tasks" 2>/dev/null || return 1
+    grep -Fqx "$command_pid" "$HOST_CPU_CGROUP/tasks" || { warn "成员校验失败：$HOST_CPU_CGROUP/tasks，PID=$command_pid"; return 1; }
+    grep -Fqx "$command_pid" "$HOST_MEMORY_CGROUP/tasks" || { warn "成员校验失败：$HOST_MEMORY_CGROUP/tasks，PID=$command_pid"; return 1; }
+    grep -Fqx "$command_pid" "$HOST_PIDS_CGROUP/tasks" || { warn "成员校验失败：$HOST_PIDS_CGROUP/tasks，PID=$command_pid"; return 1; }
     ACTIVE_HOST_CGROUP_MODE=systemd-v1
   fi
   ACTIVE_HOST_CGROUP_PATHS=""
+}
+
+cpu_quota_percent() {
+  printf '%d.%d%%' "$(( $1 / 10 ))" "$(( $1 % 10 ))"
+}
+
+create_manager_v2_budget() {
+  local pid="$1" unit="$2"
+  command -v busctl >/dev/null && command -v systemd-run >/dev/null || { warn "systemd资源组不可用：缺少busctl或systemd-run"; return 1; }
+  # The monitor exits even if the builder is killed. It never executes the workload.
+  systemd-run --quiet --collect --unit="$unit" -p Type=exec -p Delegate=yes -p OOMPolicy=kill \
+    -p NoNewPrivileges=yes -p "CPUQuota=$(cpu_quota_percent "$STAGE_CPU_MILLI")" -p CPUQuotaPeriodSec=100ms \
+    -p "MemoryHigh=$((STAGE_MEMORY_HIGH_MB * 1048576))" -p "MemoryMax=$((STAGE_MEMORY_MAX_MB * 1048576))" \
+    -p "MemorySwapMax=$((STAGE_SWAP_MAX_MB * 1048576))" -p "TasksMax=$STAGE_PIDS_MAX" \
+    -p "IOWeight=$BUILD_IO_WEIGHT" -- /usr/bin/tail --pid="$pid" -f /dev/null \
+    || { warn "systemd创建限额服务失败：$unit"; return 1; }
+  ACTIVE_HOST_UNIT="$unit"
+  busctl call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \
+    AttachProcessesToUnit ssau "$unit" "" 1 "$pid" >/dev/null || { warn "systemd将暂停进程 $pid 加入 $unit 失败"; return 1; }
+  setup_systemd_host_cgroup "$pid" "$unit" || return 1
+  ACTIVE_HOST_CGROUP_MODE=manager-v2
 }
 
 create_direct_v2_cgroup() {
@@ -1101,11 +1131,12 @@ create_direct_v2_cgroup() {
   [ -n "$self_relative" ] || self_relative=/
   parent_path="$cgroup2_mount$self_relative"
   HOST_V2_CGROUP="$parent_path/$group_name"
-  mkdir "$HOST_V2_CGROUP" 2>/dev/null || return 1
+  mkdir "$HOST_V2_CGROUP" || { warn "创建构建控制组失败：$HOST_V2_CGROUP；检查挂载写权限及父目录委派"; return 1; }
+  log "直接cgroup父层 $parent_path，可用控制器=$(cat "$parent_path/cgroup.controllers")，已向子组启用=$(cat "$parent_path/cgroup.subtree_control")"
   ACTIVE_HOST_CGROUP_PATHS="$HOST_V2_CGROUP"
   configure_cgroup_v2 "$HOST_V2_CGROUP" || return 1
-  printf '%s\n' "$runner_pid" > "$HOST_V2_CGROUP/cgroup.procs" 2>/dev/null || return 1
-  grep -Fqx "$runner_pid" "$HOST_V2_CGROUP/cgroup.procs" 2>/dev/null || return 1
+  printf '%s\n' "$runner_pid" > "$HOST_V2_CGROUP/cgroup.procs" || { warn "进程 $runner_pid 加入控制组 $HOST_V2_CGROUP 失败"; return 1; }
+  grep -Fqx "$runner_pid" "$HOST_V2_CGROUP/cgroup.procs" || { warn "在 $HOST_V2_CGROUP 中未回读到进程 $runner_pid"; return 1; }
   ACTIVE_HOST_CGROUP_MODE=direct-v2
 }
 
@@ -1116,7 +1147,7 @@ create_direct_v1_cgroup() {
   cpu_relative="$(self_cgroup1_path cpu)"; memory_relative="$(self_cgroup1_path memory)"
   pids_relative="$(self_cgroup1_path pids)"; io_relative="$(self_cgroup1_path blkio)"
   [ -n "$cpu_mount" ] && [ -n "$memory_mount" ] && [ -n "$pids_mount" ] \
-    && [ -n "$cpu_relative" ] && [ -n "$memory_relative" ] && [ -n "$pids_relative" ] || return 1
+    && [ -n "$cpu_relative" ] && [ -n "$memory_relative" ] && [ -n "$pids_relative" ] || { warn "cgroup v1控制器挂载或进程层级不完整：cpu=$cpu_mount:$cpu_relative memory=$memory_mount:$memory_relative pids=$pids_mount:$pids_relative"; return 1; }
   HOST_CPU_CGROUP="$cpu_mount$cpu_relative/$group_name"
   HOST_MEMORY_CGROUP="$memory_mount$memory_relative/$group_name"
   HOST_PIDS_CGROUP="$pids_mount$pids_relative/$group_name"
@@ -1137,13 +1168,13 @@ create_direct_v1_cgroup() {
     esac
   done
   old_ifs="$IFS"; IFS='|'
-  for cgroup_path in $ACTIVE_HOST_CGROUP_PATHS; do mkdir "$cgroup_path" 2>/dev/null || { IFS="$old_ifs"; return 1; }; done
+  for cgroup_path in $ACTIVE_HOST_CGROUP_PATHS; do mkdir "$cgroup_path" || { warn "创建cgroup v1目录失败：$cgroup_path"; IFS="$old_ifs"; return 1; }; done
   IFS="$old_ifs"
   configure_cgroup_v1 "$HOST_CPU_CGROUP" "$HOST_MEMORY_CGROUP" "$HOST_PIDS_CGROUP" "$HOST_IO_CGROUP" || return 1
   old_ifs="$IFS"; IFS='|'
   for cgroup_path in $ACTIVE_HOST_CGROUP_PATHS; do
-    printf '%s\n' "$runner_pid" > "$cgroup_path/tasks" 2>/dev/null || { IFS="$old_ifs"; return 1; }
-    grep -Fqx "$runner_pid" "$cgroup_path/tasks" 2>/dev/null || { IFS="$old_ifs"; return 1; }
+    printf '%s\n' "$runner_pid" > "$cgroup_path/tasks" || { warn "移入进程 $runner_pid 失败：$cgroup_path/tasks"; IFS="$old_ifs"; return 1; }
+    grep -Fqx "$runner_pid" "$cgroup_path/tasks" || { warn "成员校验失败：$cgroup_path/tasks，PID=$runner_pid"; IFS="$old_ifs"; return 1; }
   done
   IFS="$old_ifs"
   ACTIVE_HOST_CGROUP_MODE=direct-v1
@@ -1168,7 +1199,7 @@ start_host_stage() {
   systemd_cgroup_ready=no
   if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1 \
       && [ "$(ps -p 1 -o comm= 2>/dev/null | tr -d '[:space:]')" = systemd ]; then
-    ACTIVE_HOST_UNIT="$host_group"
+    ACTIVE_HOST_UNIT="$host_group.scope"
     # 显式配额使 systemd 在空机启用 scope 的 CPU 控制器。实际限额仍在恢复进程前按毫核回读。
     systemd-run --scope --quiet --unit "$ACTIVE_HOST_UNIT" \
       -p "CPUQuota=$(( (STAGE_CPU_MILLI + 9) / 10 ))%" -- \
@@ -1182,11 +1213,13 @@ start_host_stage() {
       if setup_systemd_host_cgroup "$ACTIVE_HOST_PID" "$ACTIVE_HOST_UNIT"; then
         systemd_cgroup_ready=yes
       fi
+    else
+      warn "systemd启动或暂停包装进程失败：单元=$ACTIVE_HOST_UNIT，PID文件=$ACTIVE_HOST_PID_FILE"
     fi
     if [ "$systemd_cgroup_ready" != yes ]; then
       cleanup_active_stage
       wait "$ACTIVE_RUNNER_PID" >/dev/null 2>&1 || true
-      warn 'systemd临时scope未能完整设置并回读强制限制；构建命令尚未启动，改用当前层级的直接cgroup隔离'
+      warn 'systemd临时scope未能完整设置并回读强制限制；构建命令尚未启动，尝试由systemd管理限额或使用已委派的cgroup'
       ACTIVE_HOST_PID_FILE="$WORK_DIR/.${host_group}-direct.pid"
       rm -f -- "$ACTIVE_HOST_PID_FILE"
     fi
@@ -1201,8 +1234,14 @@ start_host_stage() {
     [ "$ACTIVE_HOST_PID" = "$ACTIVE_RUNNER_PID" ] \
       || { cleanup_active_stage; die '宿主机构建进程PID不一致，拒绝无法追踪退出码的构建'; }
     if [ -n "$(find_cgroup2_mount)" ]; then
-      create_direct_v2_cgroup "$ACTIVE_HOST_PID" "${host_group}-direct" \
-        || { cleanup_active_stage; die 'cgroup v2 CPU/内存/pids限制不可用，构建命令尚未启动'; }
+      if [ "$(ps -p 1 -o comm= | tr -d '[:space:]')" = systemd ] && create_manager_v2_budget "$ACTIVE_HOST_PID" "${host_group}-budget.service"; then
+        :
+      elif [ -n "$ACTIVE_HOST_UNIT" ]; then
+        cleanup_active_stage
+        die "systemd资源组创建后未能确认进程与配额，已终止本次构建"
+      else
+        create_direct_v2_cgroup "$ACTIVE_HOST_PID" "${host_group}-direct" || { cleanup_active_stage; die 'cgroup v2 CPU/内存/pids限制不可用，构建命令尚未启动'; }
+      fi
     else
       create_direct_v1_cgroup "$ACTIVE_HOST_PID" "${host_group}-direct" \
         || { cleanup_active_stage; die 'cgroup v1 CPU/内存/pids限制不可用，构建命令尚未启动'; }
@@ -1216,6 +1255,10 @@ set_stage_cpu_milli() {
   backend="$1"; cpu_milli="$2"
   if [ "$backend" = docker ]; then
     docker update --cpus "$(cpu_milli_to_decimal "$cpu_milli")" "$ACTIVE_DOCKER_CONTAINER" >/dev/null 2>&1
+  elif [ "$ACTIVE_HOST_CGROUP_MODE" = manager-v2 ]; then
+    systemctl set-property --runtime "$ACTIVE_HOST_UNIT" "CPUQuota=$(cpu_quota_percent "$cpu_milli")" || return 1
+    actual="$(cat "$HOST_CPU_CGROUP/cpu.max")" || return 1
+    [ "$actual" = "$((cpu_milli * 100)) 100000" ] || { warn "调整CPU限额后回读不符：$HOST_CPU_CGROUP/cpu.max=$actual"; return 1; }
   elif [ "$ACTIVE_HOST_CGROUP_MODE" = systemd-v2 ] || [ "$ACTIVE_HOST_CGROUP_MODE" = direct-v2 ]; then
     write_and_verify "$HOST_CPU_CGROUP/cpu.max" "$((cpu_milli * 100)) 100000"
   else
@@ -1253,10 +1296,14 @@ terminate_active_stage() {
     docker unpause "$ACTIVE_DOCKER_CONTAINER" >/dev/null 2>&1 || true
     docker rm -f "$ACTIVE_DOCKER_CONTAINER" >/dev/null 2>&1 || true
   elif [ -n "$ACTIVE_HOST_UNIT" ]; then
-    systemctl stop "$ACTIVE_HOST_UNIT.scope" >/dev/null 2>&1 || true
+    systemctl stop "$ACTIVE_HOST_UNIT" >/dev/null 2>&1 || true
   elif [ -n "$ACTIVE_HOST_PID" ]; then
-    kill -CONT "$ACTIVE_HOST_PID" >/dev/null 2>&1 || true
-    kill -TERM "$ACTIVE_HOST_PID" >/dev/null 2>&1 || true
+    if [ -z "$ACTIVE_HOST_CGROUP_MODE" ]; then
+      kill -KILL "$ACTIVE_HOST_PID" 2>/dev/null || true
+    else
+      kill -TERM "$ACTIVE_HOST_PID" 2>/dev/null || true
+      kill -CONT "$ACTIVE_HOST_PID" 2>/dev/null || true
+    fi
     terminate_direct_host_cgroup
   fi
 }
@@ -1417,7 +1464,7 @@ report_web_stage_failure() {
       oom=not-observed
       [ "$oom_count" -eq 0 ] || oom=confirmed
     elif [ -n "$ACTIVE_HOST_UNIT" ]; then
-      scope_result="$(systemctl show -p Result --value "$ACTIVE_HOST_UNIT.scope" 2>/dev/null || true)"
+      scope_result="$(systemctl show -p Result --value "$ACTIVE_HOST_UNIT" 2>/dev/null || true)"
       [ "$scope_result" != oom-kill ] || oom=confirmed
     fi
   fi
@@ -1465,8 +1512,8 @@ finish_governed_stage() {
     ACTIVE_DOCKER_CONTAINER=""
   else
     if [ -n "$ACTIVE_HOST_UNIT" ]; then
-      systemctl stop "$ACTIVE_HOST_UNIT.scope" >/dev/null 2>&1 || true
-      systemctl reset-failed "$ACTIVE_HOST_UNIT.scope" >/dev/null 2>&1 || true
+      systemctl stop "$ACTIVE_HOST_UNIT" >/dev/null 2>&1 || true
+      systemctl reset-failed "$ACTIVE_HOST_UNIT" >/dev/null 2>&1 || true
       ACTIVE_HOST_UNIT=""
     else
       # 主进程退出后仍可能留下同阶段子进程；只清理由本次构建创建的cgroup。

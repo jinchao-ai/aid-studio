@@ -215,7 +215,7 @@ export function StudioMaterialLibraryModal({
       footer={null}
       width="min(1080px, calc(100vw - 32px))"
       centered
-      className="studio-material-library"
+      className="studio-material-library studio-dialog-viewport"
       onCancel={() => onOpenChange(false)}
     >
       <div className="studio-material-library__body">

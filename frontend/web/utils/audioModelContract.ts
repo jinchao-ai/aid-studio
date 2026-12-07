@@ -214,6 +214,8 @@ export function audioPersistParameters(contract: AudioClientContract, values: Re
   const references: AudioFileReference[] = []
   const walk = (value: unknown, path: string) => {
     if (audioFieldContract(contract, path) && typeof value === 'string') {
+      const shared = contract.sharedChoices[path.replace(/\.\d+(?=\.|$)/g, '.*')]
+      if (shared?.includes(value) || path.startsWith('reference_audio.') && /^(speaker|file):\/\//.test(value)) return
       const reference = files.find(file => (file.referenceId || resolve(file.resourceId)) === value)
       if (reference) references.push({ ...reference, field: path })
       parameters = audioSet(parameters, path, undefined)

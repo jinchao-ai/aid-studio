@@ -29,6 +29,10 @@ public class OfficialAudioResourceService {
                 throw new ServiceException("参考音色未在当前模型开放");
             return;
         }
+        if (SeedAudioArkRequest.VENDOR.equals(plan.vendor())) {
+            validateArkReferences(config, request, plan);
+            return;
+        }
         if(!plan.vendor().equals("mureka"))return;
         for(String field:List.of("reference_id","melody_id","instrumental_id","image_id","video_id","upload_audio_id","song_id","vocal_id","background_id")) {
             Object value=plan.body().get(field);if(value==null)continue;
@@ -43,6 +47,22 @@ public class OfficialAudioResourceService {
             if(resources.selectCount(query)==0)throw new ServiceException("音频参考资源不可用或不属于当前用户");
         }
     }
+    private void validateArkReferences(AiModelConfigVo config, MediaAudioGenerateRequest request,
+                                       OfficialAudioContractRegistry.Plan plan) {
+        if (!(plan.body().get("content") instanceof List<?> content)) return;
+        for (Object item : content) {
+            if (!(item instanceof Map<?, ?> entry) || !"reference_audio".equals(entry.get("role"))
+                    || !(entry.get("audio_url") instanceof Map<?, ?> media) || !(media.get("url") instanceof String url)) continue;
+            if (url.startsWith("speaker://") && !shared(config, "officialSharedSeedSpeakerIds", url.substring("speaker://".length()))) {
+                throw new ServiceException("参考音色未在当前模型开放");
+            }
+            if (url.startsWith("file://")) {
+                String id = url.substring("file://".length());
+                if (!shared(config, "officialSharedSeedFileIds", id)) requireOwned(config, request, "file", id);
+            }
+        }
+    }
+
     public void record(AiModelConfigVo config,MediaAudioGenerateRequest request,OfficialAudioContractRegistry.Plan plan,ProviderSubmitResult result) {
         if(plan.vendor().equals("elevenlabs")) {
             if(plan.operation().equals("elevenlabs.post.music_upload")&&result.getDirectText()!=null)try {

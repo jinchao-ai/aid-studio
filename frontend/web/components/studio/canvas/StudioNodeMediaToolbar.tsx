@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { revealStudioCanvasChrome } from './studioCanvasChromeMotion'
 
 import { StudioCanvasPopover } from '@/components/studio/canvas/StudioCanvasPopover'
@@ -18,7 +20,7 @@ import {
   ExpandAltOutlined,
   AppstoreOutlined,
   FolderOutlined,
-  LinkOutlined,
+  SelectOutlined,
   SmileOutlined
 } from '@ant-design/icons'
 import { Dropdown, Modal, message, type MenuProps } from 'antd'
@@ -64,11 +66,13 @@ export interface StudioNodeMediaToolbarHandle {
 }
 
 interface StudioNodeMediaToolbarProps {
+  nodeId: string
+  exiting: boolean
   onBoundsChange?: (nodeId: string, rect: StudioMediaToolbarRect | null) => void
 }
 
 export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHandle, StudioNodeMediaToolbarProps>(
-  function StudioNodeMediaToolbar({ onBoundsChange }, ref) {
+  function StudioNodeMediaToolbar({ nodeId, exiting, onBoundsChange }, ref) {
     const canvasRuntime = useCanvasProjectRuntime()
     const elementRef = useRef<HTMLDivElement>(null)
     const lastRectsRef = useRef<{
@@ -76,7 +80,6 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
       selection: StudioMediaToolbarRect
       viewport: StudioMediaToolbarRect
     } | null>(null)
-    const selectedNodeIds = useStudioUiStore((state) => state.selectedNodeIds)
     const studioMode = useStudioUiStore((state) => state.studioMode)
     const emotionSession = useStudioUiStore((state) => state.emotionSession)
     const patchEmotionSession = useStudioUiStore((state) => state.patchEmotionSession)
@@ -87,7 +90,7 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
     const videoClipSession = useStudioUiStore((state) => state.videoClipSession)
     const audioSession = useStudioAudioEditor((state) => state.session)
     const scopeKey = useStudioUiStore((state) => state.scopeKey)
-    const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === selectedNodeIds[0]))
+    const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === nodeId))
     const selectedNodeIdRef = useRef(node?.id ?? null)
     selectedNodeIdRef.current = node?.id ?? null
     const selectNodes = useStudioUiStore((state) => state.selectNodes)
@@ -97,10 +100,16 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
     const deleteNodes = useStudioUiStore((state) => state.deleteNodes)
     const saveNodesToAssets = useStudioUiStore((state) => state.saveNodesToAssets)
     const openImageEditSession = useStudioUiStore((state) => state.openImageEditSession)
-    const [gridMenuOpen, setGridMenuOpen] = useState(false)
+    const [openMenu, setOpenMenu] = useState<'grid' | 'capture' | 'more' | null>(null)
+    const changeOpenMenu = (menu: NonNullable<typeof openMenu>, open: boolean) => {
+      setOpenMenu((current) => open && !exiting ? menu : current === menu ? null : current)
+    }
 
+    useLayoutEffect(() => {
+      if (exiting) setOpenMenu(null)
+    }, [exiting])
 
-    const visible = shouldShowStudioNodeMediaToolbar(node, studioMode, selectedNodeIds.length)
+    const visible = shouldShowStudioNodeMediaToolbar(node, studioMode, 1)
       && !(emotionSession?.nodeId === node?.id && emotionSession?.phase === 'editing')
       && videoEditSession?.nodeId !== node?.id
       && videoClipSession?.nodeId !== node?.id
@@ -112,7 +121,7 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
       viewportRect: StudioMediaToolbarRect
     ) => {
       // Drop stale geometry from a previous selection before the toolbar remounts/rebinds.
-      if (selectedNodeIdRef.current !== nodeId) return
+      if (exiting || selectedNodeIdRef.current !== nodeId) return
       lastRectsRef.current = { nodeId, selection: selectionRect, viewport: viewportRect }
       const element = elementRef.current
       if (!element) return
@@ -134,7 +143,7 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
       if (entering && studioMode === 'free') revealStudioCanvasChrome(element, position.placement)
       onBoundsChange?.(nodeId, { ...position, width: size.width, height: size.height,
         right: position.left + size.width, bottom: position.top + size.height })
-    }, [onBoundsChange, studioMode])
+    }, [exiting, onBoundsChange, studioMode])
 
     useImperativeHandle(ref, () => ({
       reposition(nodeId, selectionRect, viewportRect) {
@@ -264,11 +273,13 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
         { key: 'last', label: '截取尾帧', disabled: !videoPlayable }
       ],
       onClick: ({ key }) => {
+        if (exiting) return
+        setOpenMenu(null)
         if (key === 'first') captureFrame('首帧')
         if (key === 'current') captureFrame('当前帧')
         if (key === 'last') captureFrame('尾帧')
       }
-    }), [captureFrame, videoPlayable])
+    }), [captureFrame, exiting, videoPlayable])
 
     const moreMenu: MenuProps = useMemo(() => ({
       className: 'studio-toolbar-more-menu studio-toolbar-more-menu--canvas',
@@ -280,18 +291,21 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
         { key: 'delete', label: '删除节点', icon: <DeleteOutlined />, danger: true }
       ],
       onClick: ({ key }) => {
+        if (exiting) return
+        setOpenMenu(null)
         if (key === 'duplicate') duplicateNode()
         if (key === 'assets') saveToAssets()
         if (key === 'delete') removeNode()
       }
-    }), [duplicateNode, removeNode, saveToAssets])
+    }), [duplicateNode, exiting, removeNode, saveToAssets])
 
     const startGridSplit = useCallback((rows: number, columns: number, region = false) => {
+      if (exiting) return
       if (!node?.data.mediaUrl) {
         message.warning('请先上传或生成源图片')
         return
       }
-      setGridMenuOpen(false)
+      setOpenMenu(null)
       selectNodes([node.id])
       openImageEditSession({
         mode: 'grid',
@@ -305,7 +319,8 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
         selectedCells: [],
         hdScale: 2
       })
-    }, [node, openImageEditSession, selectNodes])
+      requestStudioNodeToolFocus(node.id)
+    }, [exiting, node, openImageEditSession, selectNodes])
 
     if (!visible || !node) return null
     if (emotionSession?.nodeId === node.id && emotionSession.phase === 'picking') {
@@ -319,6 +334,9 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
           className="studio-node-media-toolbar studio-canvas-glass-toolbar nodrag nowheel"
           role="toolbar"
           aria-label="情绪调节选人"
+          aria-hidden={exiting || undefined}
+          inert={exiting}
+          data-canvas-exiting={exiting ? '' : undefined}
           onPointerDown={(event) => event.stopPropagation()}
         >
           <StudioCanvasToolbarButton label="关闭情绪调节" icon={<CloseOutlined />} onClick={() => closeEmotionSession(emotionSession.id)} />
@@ -338,6 +356,9 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
         className="studio-node-media-toolbar studio-canvas-glass-toolbar nodrag nowheel"
         role="toolbar"
         aria-label={`${node.data.title}操作栏`}
+        aria-hidden={exiting || undefined}
+        inert={exiting}
+        data-canvas-exiting={exiting ? '' : undefined}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <StudioNodeLabelPicker key={node.id} node={node} />
@@ -349,16 +370,16 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
         {isImageToolbar && <StudioCanvasToolbarButton
           showLabel
           label={studioMode === 'free' && node.data.kind === 'image' ? '情绪调节' : pickingRef ? '取消参考' : '添加参考'}
-          icon={studioMode === 'free' && node.data.kind === 'image' ? <SmileOutlined aria-hidden /> : <LinkOutlined aria-hidden />}
-          iconName={studioMode === 'free' && node.data.kind === 'image' ? undefined : 'link'}
+          icon={studioMode === 'free' && node.data.kind === 'image' ? <SmileOutlined aria-hidden /> : <SelectOutlined aria-hidden />}
+          iconName={studioMode === 'free' && node.data.kind === 'image' ? undefined : 'reference'}
           active={pickingRef}
           onClick={studioMode === 'free' && node.data.kind === 'image' ? () => openEmotionSession(node.id) : toggleReferencePick}
         />}
         <span className="studio-canvas-glass-toolbar__divider" aria-hidden />
         {isImageToolbar ? (
           <StudioCanvasPopover
-            open={gridMenuOpen}
-            onOpenChange={setGridMenuOpen}
+            open={!exiting && openMenu === 'grid'}
+            onOpenChange={(open) => changeOpenMenu('grid', open)}
             trigger="click"
             placement="bottom"
             arrow={false}
@@ -372,13 +393,15 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
                 label="宫格切分"
                 icon={<StudioChromeIcon name="gridSplit" fallback={<AppstoreOutlined aria-hidden />} />}
                 disabled={!node.data.mediaUrl || node.data.imagePurpose === 'grid_storyboard'}
-                onClick={() => setGridMenuOpen(true)}
+                onClick={() => setOpenMenu('grid')}
               />
             </span>
           </StudioCanvasPopover>
         ) : null}
         {mediaKind === 'video' && node.data.mediaUrl ? (
-          <Dropdown menu={captureMenu} trigger={['click']} placement="bottom" classNames={dropdownClassNames}>
+          <Dropdown menu={captureMenu} trigger={['click']} placement="bottom" classNames={dropdownClassNames}
+            open={!exiting && openMenu === 'capture'}
+            onOpenChange={(open) => changeOpenMenu('capture', open)}>
             <button
               type="button"
               className="studio-canvas-glass-toolbar__btn studio-canvas-glass-toolbar__btn--labeled"
@@ -408,7 +431,9 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
         ) : null}
         <StudioCanvasTooltip title="更多">
           <span className="studio-canvas-glass-toolbar__tooltip-trigger">
-            <Dropdown menu={moreMenu} trigger={['click']} placement="bottom" classNames={dropdownClassNames}>
+            <Dropdown menu={moreMenu} trigger={['click']} placement="bottom" classNames={dropdownClassNames}
+              open={!exiting && openMenu === 'more'}
+              onOpenChange={(open) => changeOpenMenu('more', open)}>
               <button type="button" className="studio-canvas-glass-toolbar__btn" aria-label="更多">
                 <EllipsisOutlined aria-hidden />
               </button>

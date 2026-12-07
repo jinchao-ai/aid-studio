@@ -1,12 +1,12 @@
+import { toVideoDurationSecondsInt } from './getVideoDurationSeconds'
+
 const VIDEO_METADATA_TIMEOUT_MS = 15_000
 
 /** 将浏览器读取到的视频时长统一转换为后端使用的正整数秒。 */
 export function normalizeVideoDurationSeconds(duration: unknown): number {
-  const seconds = Number(duration)
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    throw new Error('视频时长读取失败')
-  }
-  return Math.ceil(seconds)
+  const seconds = toVideoDurationSecondsInt(duration)
+  if (seconds == null) throw new Error('视频时长读取失败')
+  return seconds
 }
 
 /**

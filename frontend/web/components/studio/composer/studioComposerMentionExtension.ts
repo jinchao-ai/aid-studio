@@ -18,7 +18,7 @@ export type StudioComposerMentionOptions = {
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     studioMention: {
-      insertStudioMention: (attrs: StudioComposerMentionAttrs) => ReturnType
+      insertStudioMention: (attrs: StudioComposerMentionAttrs, range: { from: number; to: number }) => ReturnType
     }
   }
 }
@@ -73,10 +73,10 @@ export const StudioComposerMentionExtension = Node.create<StudioComposerMentionO
 
   addCommands() {
     return {
-      insertStudioMention: (attrs) => ({ chain }) => chain()
-        .insertContent({ type: this.name, attrs })
-        .insertContent(' ')
-        .run()
+      insertStudioMention: (attrs, range) => ({ commands }) => commands.insertContentAt(range, [
+        { type: this.name, attrs },
+        { type: 'text', text: ' ' }
+      ])
     }
   }
 })

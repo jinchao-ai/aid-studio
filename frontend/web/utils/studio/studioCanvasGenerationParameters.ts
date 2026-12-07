@@ -8,6 +8,11 @@ function optionalText(value: string | undefined): string | undefined {
   return value?.trim() || undefined
 }
 
+export function studioImageOutputOptions(model?: UserModelListItem | null): ModelParameter[] {
+  return (model?.parameterSchema?.find((parameter) => parameter.name === 'options')?.properties ?? [])
+    .filter((parameter) => ['background', 'output_format', 'watermark'].includes(parameter.name))
+}
+
 /** 固定像素模型的历史选择在报价与提交时使用同一对比例和尺寸。 */
 export function studioCanvasImageParameters(node: StudioCanvasNode, model?: UserModelListItem | null) {
   const options = node.data.generationOptions ?? {}
@@ -18,13 +23,17 @@ export function studioCanvasImageParameters(node: StudioCanvasNode, model?: User
     ? resolveFixedImageSizeSelection(parseModelCapability(model), options)
     : undefined
   const quality = fixed?.quality ?? selectedQuality
-  const size = supportsSizePreset === false ? undefined
-    : quality && /^\d+k$/i.test(quality) ? quality.toUpperCase() : quality
+  const outputOptions = studioImageOutputOptions(model)
+  const customSize = outputOptions.length && resolveCapabilityRecord(model).allowCustomWH
+    ? optionalText(options.imageCustomSize) : undefined
+  const size = customSize ?? (supportsSizePreset === false ? undefined
+    : quality && /^\d+(?:\.\d+)?k$/i.test(quality) ? quality.toUpperCase() : quality)
   return {
     size,
     expectedImageCount: options.count ?? 1,
-    aspectRatio: fixed?.aspectRatio ?? optionalText(options.aspectRatio),
-    styleId: optionalText(options.styleId)
+    aspectRatio: customSize ? undefined : fixed?.aspectRatio ?? optionalText(options.aspectRatio),
+    styleId: optionalText(options.styleId),
+    outputParameters: outputOptions.map(({ name }): [string, string | boolean | undefined] => [name, options.imageParameters?.[name]])
   }
 }
 

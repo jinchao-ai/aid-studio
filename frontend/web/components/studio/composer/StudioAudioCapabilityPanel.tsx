@@ -135,6 +135,7 @@ function AudioField({ contract, schema: raw, path, value, required, errors, cons
   const name = path.split('.').at(-1) ?? path
   const label = audioSettingLabel(name, schema)
   const file = audioFieldContract(contract, path)
+  const referenceChoices = contract.sharedChoices[path.replace(/\.\d+(?=\.|$)/g, '.*')]
   const type = audioSchemaType(schema)
   const options = schema.enum ?? contract.sharedChoices[name]
   const alternative = schema.oneOf ?? schema.anyOf
@@ -178,10 +179,15 @@ function AudioField({ contract, schema: raw, path, value, required, errors, cons
   return <section className={`studio-audio-capability__field${options?.length || type === 'boolean' || type === 'number' || type === 'integer' ? ' is-inline' : ''}${type === 'object' || type === 'array' ? ' is-structured' : ''}`} data-audio-field={path}>
     <div className="studio-audio-capability__label"><StudioCanvasTooltip title={schema.description || label}><label htmlFor={id}>{label}{required ? ' *' : ''}</label></StudioCanvasTooltip></div>
     {file ? <div className="studio-audio-capability__file">
-      {file.mediaType === 'AUDIO' ? <span id={id} className="studio-audio-capability__attachment-status">{value ? '音频已就绪 · 可从右上角更换' : '请使用输入框右上角的附件按钮上传音频'}</span> : <><button type="button" id={id} onClick={() => inputRef.current?.click()} disabled={disabledField}>{uploading ? '上传并验证中…' : value ? '更换附件' : '上传附件'}</button>
+      {file.mediaType === 'AUDIO' && !path.startsWith('reference_audio.') ? <span id={id} className="studio-audio-capability__attachment-status">{value ? '音频已就绪 · 可从右上角更换' : '请使用输入框右上角的附件按钮上传音频'}</span> : <><button type="button" id={id} onClick={() => inputRef.current?.click()} disabled={disabledField}>{uploading ? '上传并验证中…' : value ? '更换附件' : '上传附件'}</button>
       <input ref={inputRef} type="file" hidden accept={file.formats?.map(format => `.${format}`).join(',') ?? `${file.mediaType.toLowerCase()}/*`}
         onChange={event => { const selected = event.target.files?.[0]; event.target.value = ''; if (selected) void upload(selected) }} />
       {value != null && <span>已选择附件</span>}</>}
+      {!!referenceChoices?.length && <StudioCanvasDropdownPopover nodePlacement ariaLabel="共享参考音色"
+        activeKey={String(value ?? '')} items={referenceChoices.map(key => ({ key, label: key.split('://').at(-1) || key }))}
+        onSelect={onChange} trigger={<button type="button" disabled={disabledField}>
+          {typeof value === 'string' && referenceChoices.includes(value) ? value.split('://').at(-1) : '选择共享音色'}
+        </button>} />}
       <small>{file.formats?.join(' / ')}{file.maxFileSizeMb ? ` · ≤${file.maxFileSizeMb} MB` : ''}
         {file.minDurationSeconds ? ` · ≥${file.minDurationSeconds}秒` : ''}{file.maxDurationSeconds ? ` · ≤${file.maxDurationSeconds}秒` : ''}
         {file.clipDurationSeconds ? ` · 官方截取${file.clipDurationSeconds}秒` : ''}</small>

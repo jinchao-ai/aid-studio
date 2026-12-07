@@ -173,9 +173,28 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
             enrichForGptImage2(params, modelCode);
             return;
         }
+        if (com.aid.media.provider.MiniMaxH3ImageOptions.matches(modelCode)) {
+            enrichForMiniMaxH3Image(params);
+            return;
+        }
 
         // 兜底：未识别的 TOKEN 图片模型，使用通用字符→token 换算
         enrichFallbackImageToken(params);
+    }
+
+    /** Conservative pre-hold estimate. Final settlement uses MiniMax's split usage. */
+    private void enrichForMiniMaxH3Image(Map<String, Object> params) {
+        int inputChars = safeGetInt(params, "inputChars", 0);
+        int images = Math.max(1, safeGetInt(params, "expectedImageCount", 1));
+        int references = safeGetInt(params, "referenceImageCount", 0);
+        int pixels = safeGetInt(params, "miniMaxImagePixels", 4096 * 4096);
+        int promptTokens = BillingConstants.charsToTokens(inputChars);
+        int textTokens = Boolean.TRUE.equals(params.get("miniMaxPromptEnhanced"))
+                ? promptTokens + 4096 : Math.min(promptTokens, 4096);
+        int referenceTokens = references * 4096;
+        params.put("inputTokens", images * (textTokens + referenceTokens));
+        params.put("imageRequestEstimatedTextTokens", images * textTokens);
+        params.put("outputTokens", images * Math.max(4096, (pixels + 1023) / 1024));
     }
 
     /**

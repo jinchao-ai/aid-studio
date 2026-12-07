@@ -90,7 +90,7 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
     public BillingQuoteVO quoteText(GenerationRequests.Text request,
                                     GenerationInvocationContext context) {
         requireQuoteRequest(request);
-        validateImageDescribe(request, true);
+        validateTextBusiness(request, true);
         GenerationInvocationContext trusted = quoteContext(request, requireContext(context), "TEXT");
         Long projectId = resourceResolver.resolveProjectScope(
                 request.getWorkspaceId(), request.getProjectId(), request.getEpisodeId(), trusted.getUserId());
@@ -104,7 +104,7 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
 
     private GenerationResponse text(GenerationRequests.Text request,
                                     GenerationInvocationContext context, boolean deferred) {
-        validateImageDescribe(request, false);
+        validateTextBusiness(request, false);
         GenerationInvocationContext trusted = canvasContext(request, requireContext(context), "TEXT");
         return withSessionLock(request, trusted, "TEXT", () -> generateTextLocked(request, trusted, deferred));
     }
@@ -136,7 +136,7 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
     @Override
     public void generateTextStream(GenerationRequests.Text request, GenerationInvocationContext context,
                                    GenerationStreamSink sink) {
-        validateImageDescribe(request, false);
+        validateTextBusiness(request, false);
         GenerationInvocationContext trusted = canvasContext(request, requireContext(context), "TEXT");
         withSessionLock(request, trusted, "TEXT", () -> {
             generateTextStreamLocked(request, trusted, sink);
@@ -391,14 +391,16 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             requireLayerSourceNode(workspaceId, edit);
         }
         if ("LAYER_SPLIT".equals(operation)) {
-            if (StrUtil.isNotBlank(request.getNegativePrompt()) || !target.getOptions().isEmpty()) {
+            boolean seedream55 = com.aid.media.util.Seedream55.matches(target.getModelName());
+            Set<String> supported = seedream55 ? Set.of("textRecognition", "output_format", "watermark") : Set.of();
+            if (StrUtil.isNotBlank(request.getNegativePrompt()) || !supported.containsAll(target.getOptions().keySet())) {
                 throw new ServiceException("图层分离不支持负向提示词或附加参数");
             }
-            if (request.getExpectedImageCount() != null && request.getExpectedImageCount() != 17) {
+            if (!seedream55 && request.getExpectedImageCount() != null && request.getExpectedImageCount() != 17) {
                 throw new ServiceException("图层分离预估输出数量必须为 17");
             }
-            target.setExpectedImageCount(17);
-            if (StrUtil.isBlank(target.getSize())) target.setSize("1.5K");
+            target.setExpectedImageCount(seedream55 ? com.aid.media.util.Seedream55.layerCount(target) : 17);
+            if (StrUtil.isBlank(target.getSize())) target.setSize(seedream55 ? "auto" : "1.5K");
         }
         target.setReferenceImageUrl(source.url());
         target.setAuthorizedReferenceImage(source.authorizedImageSnapshot());
@@ -875,11 +877,25 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         target.setReasoningBudgetTokens(request.getReasoningBudgetTokens());
         target.setIncludeReasoning(request.getIncludeReasoning());
         trusted(target, request.getClientRequestId(), context, "TEXT");
+        if (isPromptEnhancement(request.getFuncCode())) target.setBusinessFuncCode(request.getFuncCode());
         return new TextInvocation(target, stored);
     }
 
-    private static void validateImageDescribe(GenerationRequests.Text request, boolean quoteOnly) {
+    private static boolean isPromptEnhancement(String code) {
+        return "canvas.prompt.optimize.image".equals(code) || "canvas.prompt.optimize.video".equals(code);
+    }
+
+    private static void validateTextBusiness(GenerationRequests.Text request, boolean quoteOnly) {
         if (StrUtil.isBlank(request.getFuncCode())) return;
+        if (isPromptEnhancement(request.getFuncCode())) {
+            if (StrUtil.isBlank(request.getModelName()) || StrUtil.isBlank(request.getPrompt())
+                    || request.getSession() != null || CollectionUtil.isNotEmpty(request.getMessages())
+                    || CollectionUtil.isNotEmpty(request.getNodeReferences())
+                    || (request.getResultFormat() != null && !"TEXT".equals(request.getResultFormat()))) {
+                throw new ServiceException("提示词增强需要指定模型和单轮纯文本提示词");
+            }
+            return;
+        }
         if (!IMAGE_DESCRIBE_FUNC.equals(request.getFuncCode())) {
             throw new ServiceException("文本功能编码不可用: " + request.getFuncCode());
         }

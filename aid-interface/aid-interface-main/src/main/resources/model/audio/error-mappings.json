@@ -1,4 +1,18 @@
 {
+  "seed-ark": {
+    "InvalidParameter": "MODEL_PARAMETER_INCOMPATIBLE",
+    "MissingParameter": "USER_INPUT_EMPTY",
+    "AuthenticationError": "UPSTREAM_AUTH_INVALID",
+    "ModelNotOpen": "UPSTREAM_SERVICE_NOT_OPEN",
+    "InvalidEndpointOrModel.NotFound": "UPSTREAM_SERVICE_NOT_OPEN",
+    "AccountOverdueError": "PROVIDER_BALANCE_INSUFFICIENT",
+    "InputTextSensitiveContentDetected": "UPSTREAM_CONTENT_FILTERED",
+    "InputImageSensitiveContentDetected": "UPSTREAM_CONTENT_FILTERED",
+    "InputVideoSensitiveContentDetected": "UPSTREAM_CONTENT_FILTERED",
+    "OutputAudioSensitiveContentDetected": "UPSTREAM_CONTENT_FILTERED",
+    "RateLimitExceeded": "UPSTREAM_RATE_LIMITED",
+    "InternalServiceError": "UPSTREAM_SERVER_ERROR"
+  },
   "mureka": {
     "401": "UPSTREAM_AUTH_INVALID",
     "451": "UPSTREAM_CONTENT_FILTERED",

@@ -17,11 +17,13 @@ public final class MusicInputContract {
         "mureka.post.instrumental_generate", Map.of("prompt","prompt"),
         "seed.post.audio_generate", Map.of("prompt","text_prompt","audioFormat","audio_config.format",
                 "sampleRate","audio_config.sample_rate","aigcWatermark","watermark.aigc_watermark"),
+        "seed-ark.post.text", Map.of("prompt", "prompt", "audioFormat", "output_format",
+                "sampleRate", "audio_config.sample_rate", "aigcWatermark", "watermark"),
         "elevenlabs.post.music", Map.of("prompt","prompt","instrumental","force_instrumental",
                 "audioFormat","queryParameters.output_format"),
         "sonilo.post.text_to_music", Map.of("prompt","prompt","audioFormat","output_format"));
     private static final Map<String,String> PROTOCOLS = Map.of("minimax","minimax-music",
-        "mureka","mureka-audio","seed","seed-audio","elevenlabs","elevenlabs-audio","sonilo","sonilo-audio");
+        "mureka","mureka-audio","seed","seed-audio","seed-ark","seed-ark-audio","elevenlabs","elevenlabs-audio","sonilo","sonilo-audio");
 
     public static String operation(String protocol, String capabilityJson) {
         String operation = null;

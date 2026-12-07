@@ -239,18 +239,24 @@ public final class ModelParameterValidator {
             if (field.getMinimum() != null && field.getMaximum() != null
                     && field.getMinimum().compareTo(field.getMaximum()) > 0) fail("参数范围无效");
             if (field.getStep() != null && field.getStep().signum() <= 0) fail("参数步长无效");
-            if (field.getMaterialRole() != null && !Set.of("first_frame", "last_frame", "reference_image", "reference_video", "reference_audio", "mask").contains(field.getMaterialRole())) fail("素材角色无效");
-            if (field.getMaterialRole() != null && !Set.of("string", "object", "array").contains(field.getType())) fail("素材参数类型无效");
-            if (field.getMaterialRole() != null && !Set.of("reference_video", "reference_audio").contains(field.getMaterialRole())
+            String role = ModelMaterialValidator.materialRole(field);
+            boolean timedMedia = "reference_video".equals(role) || "reference_audio".equals(role);
+            if (role != null && !Set.of("first_frame", "last_frame", "reference_image", "reference_video", "reference_audio", "mask").contains(role)) failField(path, "素材角色无效");
+            if (role != null && !Set.of("string", "object", "array").contains(field.getType())) failField(path, "素材参数类型无效");
+            if (role != null && !timedMedia
                     && (field.getMinDurationSeconds() != null || field.getMaxDurationSeconds() != null || field.getMaxTotalDurationSeconds() != null)) fail("图片不支持时长限制");
             for (BigDecimal bound : new BigDecimal[] { field.getMinDurationSeconds(), field.getMaxDurationSeconds(), field.getMaxTotalDurationSeconds(), field.getMaxFileSizeMb() })
-                if (bound != null && (field.getMaterialRole() == null || bound.signum() < 0)) fail("请为素材配置合法限制");
+                if (bound != null && (role == null || bound.signum() < 0)) failField(path, "请为素材配置合法限制");
             if (field.getMinDurationSeconds() != null && field.getMaxDurationSeconds() != null && field.getMinDurationSeconds().compareTo(field.getMaxDurationSeconds()) > 0) fail("素材时长范围无效");
-            if (field.getMaxFileSizeBytes() != null && (field.getMaterialRole() == null || field.getMaxFileSizeBytes() <= 0)) fail("素材字节上限无效");
-            if (field.getClipDurationSeconds() != null && (!Set.of("reference_video", "reference_audio").contains(field.getMaterialRole())
+            if (field.getMaxFileSizeBytes() != null) {
+                if (role == null) failField(path, "设置素材大小上限时必须指定素材角色");
+                if (field.getMaxFileSizeBytes() <= 0) failField(path, "素材大小上限必须大于 0 字节");
+            }
+            if (field.getClipDurationSeconds() != null && (!timedMedia
                     || field.getClipDurationSeconds().signum() <= 0)) fail("素材裁切时长无效");
             if (field.getFormats() != null && !field.getFormats().isEmpty()) {
-                if (field.getMaterialRole() == null || field.getFormats().stream().anyMatch(format -> format == null || !format.matches("[A-Za-z0-9]+"))) fail("素材格式无效");
+                if (role == null) failField(path, "设置素材格式时必须指定素材角色");
+                if (field.getFormats().stream().anyMatch(format -> format == null || !format.matches("[A-Za-z0-9]+"))) failField(path, "素材格式无效");
             }
             if ((field.getMinimum() != null || field.getMaximum() != null)
                     && Set.of("boolean", "object").contains(field.getType())) fail("此类型不支持范围");

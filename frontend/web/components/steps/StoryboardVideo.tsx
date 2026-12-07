@@ -83,6 +83,7 @@ import BatchGenerateStoryboardModal from './BatchGenerateStoryboardModal'
 import { getPanelStoryboardVideo } from './storyboard-video/storyboardVideoViewShared'
 import StoryboardVideoCardView from './storyboard-video/StoryboardVideoCardView'
 import StoryboardVideoListView from './storyboard-video/StoryboardVideoListView'
+import { StoryboardSoundtrackModal, type StoryboardSoundtrackSource } from './storyboard-video/StoryboardSoundtrackModal'
 import { useStoryboardVideoPanelOps } from './storyboard-video/useStoryboardVideoPanelOps'
 import { useStoryboardVideoPlayback } from './storyboard-video/useStoryboardVideoPlayback'
 import { useStoryboardVideoStepRestore } from './storyboard-video/useStoryboardVideoStepRestore'
@@ -147,6 +148,7 @@ export function StoryboardVideo({
   const isHydrated = useCreationStore((s) => s.isHydrated)
   const currentProjectId = useCreationStore((s) => s.currentProjectId)
   const currentEpisodeId = useCreationStore((s) => s.currentEpisodeId)
+  const [soundtrack, setSoundtrack] = useState<StoryboardSoundtrackSource>()
   const creationMode = useCreationStore((s) => s.formData.globalSetting?.creationMode)
   const sbvOnboardingShowToolbar = useOnboardingPrepareFlags((s) => s.sbvOnboardingShowToolbar)
 
@@ -615,6 +617,16 @@ export function StoryboardVideo({
     onRemovePanel: panelOps.removePanel,
     onJumpToScriptWithImageModal: jumpToScriptWithImageModal,
     onJumpToDubbingWithModal: jumpToDubbingWithModal,
+    onOpenSoundtrack: (index: number) => {
+      const panel = panels[index]
+      const source = getPanelStoryboardVideo(panel)
+      if (!currentProjectId || !source?.url || !/^\d+$/.test(String(source.id))) {
+        message.info('请先选择已保存的分镜视频')
+        return
+      }
+      setSoundtrack({ projectId: String(currentProjectId), episodeId: String(currentEpisodeId ?? 0),
+        storyboardId: String(panel.id), sourceRecordId: String(source.id), url: source.url })
+    },
     onRegeneratePanel: (index: number) => void batchActions.regeneratePanel(index),
     resolveRegeneratePanelBillingRequest: batchActions.resolveRegeneratePanelBillingRequest,
     onCancelStoryboardVideo: (index: number) => void panelOps.handleCancelStoryboardVideo(index),
@@ -636,6 +648,7 @@ export function StoryboardVideo({
       className="storyboard-video create-step-storyboard-video storyboard-step"
       data-onboarding="video-panel-list"
     >
+      {soundtrack && <StoryboardSoundtrackModal source={soundtrack} onClose={() => setSoundtrack(undefined)} />}
       <div className="storyboard-toolbar">
         <div className="storyboard-toolbar-left">
           <HomeSegmented value={viewMode} onChange={setViewMode} ariaLabel="展示方式" className="flow-segmented flow-segmented--dim storyboard-view-toggle" options={[

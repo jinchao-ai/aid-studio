@@ -71,9 +71,9 @@ export function getVideoDurationSeconds(source: File | string): Promise<number> 
   })
 }
 
-/** 转为接口约定的正整数秒；无效时返回 null */
+/** 参考视频从完整秒数登记，正数素材最少登记 1 秒。 */
 export function toVideoDurationSecondsInt(raw: unknown): number | null {
   const n = Number(raw)
   if (!Number.isFinite(n) || n <= 0) return null
-  return Math.max(1, Math.round(n))
+  return Math.max(1, Math.floor(n))
 }

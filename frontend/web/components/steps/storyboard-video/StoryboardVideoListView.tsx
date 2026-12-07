@@ -138,13 +138,14 @@ export function StoryboardVideoListView(props: StoryboardVideoListViewProps) {
                 分镜设计
               </button>
               {getPanelStoryboardVideo(panel) ? (
-                <button
+                <><button
                   className="storyboard-action-link"
                   type="button"
                   onClick={() => onJumpToDubbingWithModal(index)}
                 >
                   音画同步
-                </button>
+                </button><button className="storyboard-action-link" type="button"
+                  onClick={() => props.onOpenSoundtrack(index)}>视频配音与翻配</button></>
               ) : null}
               <Button size="small" onClick={() => onOpenEditVideoModal(index)}>
                 编辑分镜视频

@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import {
   forwardRef,
   memo,
@@ -268,7 +270,7 @@ function StudioVideoSubtitleToolbar({ session }: { session: StudioVideoEditSessi
       closeSession()
       selectNodes([targetId])
       window.requestAnimationFrame(() => {
-        window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId: targetId } }))
+        requestStudioNodeToolFocus(targetId)
       })
     } finally {
       submittingRef.current = false

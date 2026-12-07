@@ -49,6 +49,7 @@ function createEdgeAnimationLayers(store: FlowStore) {
   // including when selection elevates a colored group and its children.
   const hosts = new Map<HTMLElement, Map<string, Plane>>()
   let frame = 0
+  let viewportMoving = false
   let motionPreference: MediaQueryList | undefined
   let unsubscribeViewport: (() => void) | undefined
 
@@ -104,7 +105,7 @@ function createEdgeAnimationLayers(store: FlowStore) {
 
   function draw(timestamp: number) {
     frame = 0
-    if (!hosts.size || document.hidden || motionPreference?.matches) return
+    if (!hosts.size || viewportMoving || document.hidden || motionPreference?.matches) return
     const { width, height, transform } = store.getState()
     const zoom = transform[2]
     if (!width || !height || !zoom) return
@@ -156,11 +157,11 @@ function createEdgeAnimationLayers(store: FlowStore) {
   }
 
   function schedule() {
-    if (!frame && hosts.size && !document.hidden && !motionPreference?.matches) frame = requestAnimationFrame(draw)
+    if (!frame && hosts.size && !viewportMoving && !document.hidden && !motionPreference?.matches) frame = requestAnimationFrame(draw)
   }
 
   function syncMotionPreference() {
-    if (document.hidden || motionPreference?.matches) {
+    if (viewportMoving || document.hidden || motionPreference?.matches) {
       cancelAnimationFrame(frame)
       frame = 0
       for (const planes of hosts.values()) for (const plane of planes.values()) {
@@ -228,6 +229,11 @@ function createEdgeAnimationLayers(store: FlowStore) {
   }
 
   return {
+    setViewportMoving(moving: boolean) {
+      if (viewportMoving === moving) return
+      viewportMoving = moving
+      syncMotionPreference()
+    },
     refreshColors() {
       for (const planes of hosts.values()) for (const plane of planes.values()) {
         for (const edge of plane.edges) refreshColors(edge)
@@ -273,6 +279,10 @@ export function StudioEdgeAnimationProvider({ children }: { children: ReactNode 
   const layers = useMemo(() => createEdgeAnimationLayers(store), [store])
   useLayoutEffect(() => { queueMicrotask(layers.refreshColors) }, [layers, theme])
   return <StudioEdgeAnimationContext.Provider value={layers}>{children}</StudioEdgeAnimationContext.Provider>
+}
+
+export function useStudioEdgeAnimationViewport() {
+  return useContext(StudioEdgeAnimationContext)?.setViewportMoving
 }
 
 export function useStudioEdgeAnimation(path: string, targetX: number, targetY: number, color: string) {

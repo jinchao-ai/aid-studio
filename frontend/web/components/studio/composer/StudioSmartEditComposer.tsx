@@ -2,7 +2,8 @@
 
 import { message } from 'antd'
 import { useState } from 'react'
-import { LinkOutlined } from '@ant-design/icons'
+import { SelectOutlined } from '@ant-design/icons'
+import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 import type { StudioCanvasNode } from '@/types/studio'
 import { useStudioUiStore } from '@/stores/studioUi'
 import { openSmartEditEditor, useStudioSmartEdit } from '@/stores/studioSmartEdit'
@@ -30,7 +31,7 @@ export function StudioSmartEditComposer({ node }: { node: StudioCanvasNode }) {
       if (!result.ok) message.warning(result.message)
       else openSmartEditEditor(node.id)
     }} bottomLeft={<>
-      <StudioComposerChip icon={<LinkOutlined />} label="从画布选择素材" arrow={false} disabled={disabled} onClick={() => useStudioUiStore.getState().beginReferencePick(node.id)} />
+      <StudioComposerChip icon={<StudioChromeIcon name="reference" fallback={<SelectOutlined />} />} label="从画布选择素材" arrow={false} disabled={disabled} onClick={() => useStudioUiStore.getState().beginReferencePick(node.id)} />
       <StudioCanvasDropdownPopover open={ratioOpen} onOpenChange={setRatioOpen} nodePlacement
         ariaLabel={'\u6210\u7247\u6bd4\u4f8b'} activeKey={options.aspectRatio || '16:9'}
         items={['16:9', '9:16', '1:1', '4:3'].map((ratio) => ({ key: ratio, label: ratio }))}

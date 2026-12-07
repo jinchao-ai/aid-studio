@@ -10,7 +10,7 @@ import OfficialRelayUsageDialog from './OfficialRelayUsageDialog';
 import OfficialRelayDirectoryDialog from './OfficialRelayDirectoryDialog';
 import type { ModelPoolBindingMode } from './ModelPoolBindingModal';
 
-type Reason = 'PROVIDER_DISABLED' | 'KEY_INVALID' | 'NO_KEY' | 'NOT_AUTHORIZED' | 'UNMATCHED'
+type Reason = 'OWNER_DISABLED' | 'PROVIDER_DISABLED' | 'KEY_INVALID' | 'NO_KEY' | 'NOT_AUTHORIZED' | 'UNMATCHED'
   | 'MODEL_DISABLED' | 'OFF' | 'UNBOUND' | 'ACTIVE' | 'PRICE_REQUIRED';
 
 export interface RelayRow {
@@ -39,6 +39,7 @@ interface Catalog {
 }
 
 const relayStatuses: Record<Reason, string> = {
+  OWNER_DISABLED: '中转未生效',
   PROVIDER_DISABLED: '中转服务未开启',
   NO_KEY: '请连接中转站',
   KEY_INVALID: '中转 Key 无效',
@@ -59,11 +60,12 @@ const categories = [
 ];
 const rowKey = (row: RelayRow) => row.modelId || row.upstreamModel;
 
-export default function OfficialRelayTable({ provider, visible, onToggle, onEdit, onEditProvider, onOpenPoolBinding, poolBindingLoading, revision, onRoutingChanged }: {
+export default function OfficialRelayTable({ provider, visible, onToggle, onLocateOwner, onEdit, onEditProvider, onOpenPoolBinding, poolBindingLoading, revision, onRoutingChanged }: {
   provider: Provider;
   visible: boolean;
   onToggle: (provider: Provider, enabled: boolean) => Promise<void>;
   onRoutingChanged: () => void;
+  onLocateOwner: (id: string) => void;
   onEdit: (row: RelayRow) => Promise<void>;
   onEditProvider: () => Promise<void>;
   onOpenPoolBinding: (row: RelayRow, mode: ModelPoolBindingMode) => Promise<void>;
@@ -196,7 +198,7 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onEdit
     {
       title: '使用中转', key: 'selected', render: (_, row) => (
         <Switch aria-label={row.name + '使用中转'} checked={row.selected}
-          disabled={!canManage || !enabled || !['ACTIVE', 'OFF', 'UNBOUND'].includes(row.reason) || !!busy}
+          disabled={!canManage || !enabled || (!['ACTIVE', 'OFF', 'UNBOUND'].includes(row.reason) && !(row.selected && row.reason === 'OWNER_DISABLED')) || !!busy}
           loading={busy === rowKey(row)} onChange={(value) => setSelection(row, value)} />
       ),
     },
@@ -206,9 +208,10 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onEdit
         const enabledAbilities = abilities.filter((item) => item.available).length;
         const selected = row.reason === 'ACTIVE' || row.reason === 'UNBOUND';
         return <Space wrap>
-          <Tag color={row.reason === 'ACTIVE' ? 'green' : row.reason === 'UNBOUND' ? 'gold' : undefined}>
-            {selected && abilities.length > 0 && enabledAbilities === 0 ? '原模型能力未启用' : relayStatuses[row.reason]}
+          <Tag color={row.reason === 'ACTIVE' ? 'green' : (row.reason === 'UNBOUND' || (row.reason === 'OWNER_DISABLED' && row.selected)) ? 'gold' : undefined}>
+            {row.reason === 'OWNER_DISABLED' && !row.selected ? '未使用中转' : selected && abilities.length > 0 && enabledAbilities === 0 ? '原模型能力未启用' : relayStatuses[row.reason]}
           </Tag>
+          {row.reason === 'OWNER_DISABLED' && <Typography.Text type="secondary">{row.owner} 官方厂商已关闭</Typography.Text>}
           {abilities.length > 0 && (
             <Popover trigger="click" title="原模型能力" content={
               <Space direction="vertical" style={{ maxWidth: 400 }}>
@@ -243,6 +246,9 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onEdit
     {
       title: '操作', key: 'edit', render: (_, row) => (
         <Space size={4} wrap>
+          {row.reason === 'OWNER_DISABLED' && row.providerId && canManage && (
+            <Button size="small" onClick={() => onLocateOwner(row.providerId!)}>去开启厂商</Button>
+          )}
           <Button type="link" size="small" data-relay-edit={rowKey(row)}
             disabled={!row.modelId || !canEdit || !!busy} onClick={() => void run(rowKey(row), async () => {
               focusKey.current = rowKey(row);

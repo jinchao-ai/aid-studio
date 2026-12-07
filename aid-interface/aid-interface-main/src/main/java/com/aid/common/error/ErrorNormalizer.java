@@ -1,5 +1,7 @@
 package com.aid.common.error;
 
+import com.aid.common.utils.UserFacingErrorMessage;
+
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -182,7 +184,7 @@ public class ErrorNormalizer {
                 if (contractResult != null && !code.name().equals(contractResult.getErrorCode())) {
                     continue;
                 }
-                TaskErrorResult result = TaskErrorResult.of(code, rawMessage);
+                TaskErrorResult result = contractResult != null ? contractResult : TaskErrorResult.of(code, rawMessage);
                 // 宽泛 HTTP/通用失败规则不能覆盖已明确识别的输入错误。
                 if (TaskErrorPresentation.specificity(fallbackResult) > TaskErrorPresentation.specificity(result)) {
                     continue;
@@ -218,7 +220,13 @@ public class ErrorNormalizer {
     static TaskErrorResult classifyFallback(String rawMessage) {
         TaskErrorResult contract = ProviderErrorContract.classify(rawMessage);
         if (contract != null) return contract;
-        String lower = StrUtil.nullToEmpty(ProviderErrorContract.errorText(rawMessage)).toLowerCase(Locale.ROOT);
+        String errorText = ProviderErrorContract.errorText(rawMessage);
+        if (UserFacingErrorMessage.isIntegerTimestampError(errorText))
+        {
+            return withUserMessage(TaskErrorCode.USER_INPUT_INVALID, rawMessage,
+                    UserFacingErrorMessage.INTEGER_TIMESTAMP_ONLY);
+        }
+        String lower = StrUtil.nullToEmpty(errorText).toLowerCase(Locale.ROOT);
         String structuredCode = structuredErrorCode(rawMessage);
         if ("arrearage".equalsIgnoreCase(structuredCode)) {
             return TaskErrorResult.of(TaskErrorCode.MERCHANT_QUOTA_EXHAUSTED, rawMessage);

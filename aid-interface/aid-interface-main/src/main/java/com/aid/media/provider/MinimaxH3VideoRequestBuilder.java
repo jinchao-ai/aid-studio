@@ -61,10 +61,9 @@ public final class MinimaxH3VideoRequestBuilder {
         if (config == null || request == null) {
             throw rejected("missing model config or video request", "视频参数不能为空");
         }
-        if (Boolean.TRUE.equals(request.getAudio()) || Boolean.TRUE.equals(option(request, "generate_audio"))
-            || request.getBgm() != null
+        if (request.getBgm() != null
             || StrUtil.isNotBlank(request.getAudioType()) || StrUtil.isNotBlank(request.getVoiceId())) {
-            throw rejected("unsupported video audio output control", "该模型不支持音画生成控制参数");
+            throw rejected("external BGM and voice controls are not supported", "该模型不支持指定背景音乐或音色");
         }
         Scene scene = requireScene(config);
         String prompt = StrUtil.trim(submissionPrompt);
@@ -97,6 +96,16 @@ public final class MinimaxH3VideoRequestBuilder {
         body.put("resolution", resolution);
         body.put("duration", duration);
         body.put("ratio", ratio);
+        Boolean audio = resolveGenerateAudio(request);
+        var capability = ModelCapabilityResolver.parseCapability(config.getCapabilityJson());
+        if (capability != null && capability.path("supportsAudio").isBoolean()
+                && !capability.path("supportsAudio").asBoolean()) {
+            if (Boolean.TRUE.equals(audio)) {
+                throw rejected("audio disabled by the configured route", "当前调用协议未开放视频声音");
+            }
+        } else if (audio != null) {
+            body.put("generate_audio", audio);
+        }
         String callbackUrl = MinimaxH3CallbackSupport.resolveCallbackUrlForSubmission(config);
         if (StrUtil.isNotBlank(callbackUrl)) {
             body.put("callback_url", callbackUrl);
@@ -108,6 +117,12 @@ public final class MinimaxH3VideoRequestBuilder {
             }
             body.put("aigc_watermark", value);
         }
+        Object responseFormat = option(request, "response_format");
+        if (responseFormat != null) {
+            if (!List.of("task", "flat").contains(responseFormat))
+                throw rejected("unsupported response format", "视频响应格式无效");
+            body.put("response_format", responseFormat);
+        }
         Object expansion = option(request, "promptExpansionMode", "prompt_expansion_mode");
         if (expansion != null) {
             if (!MinimaxH3Constants.REAL_MODEL_CODE_MAX.equals(realModel)
@@ -118,6 +133,19 @@ public final class MinimaxH3VideoRequestBuilder {
             body.put("extra", Map.of("prompt_expansion_mode", expansion));
         }
         return body;
+    }
+
+    public static Boolean resolveGenerateAudio(MediaVideoGenerateRequest request) {
+        Boolean audio = request.getAudio();
+        for (String key : List.of("generate_audio", "audio")) {
+            Object option = option(request, key);
+            if (option == null) continue;
+            if (!(option instanceof Boolean value) || (audio != null && !audio.equals(value))) {
+                throw rejected("invalid or conflicting generate_audio option", "视频声音参数无效或冲突");
+            }
+            audio = value;
+        }
+        return audio;
     }
 
     private static String realModel(AiModelConfigVo config) {

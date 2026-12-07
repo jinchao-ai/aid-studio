@@ -300,6 +300,7 @@ public final class CanvasRequests {
 
     @Data @EqualsAndHashCode(callSuper = true) public static class GenerateAudio extends GenerationBase {
         @NotNull @Valid private com.aid.media.dto.OfficialAudioGenerateRequest request;
+        private String funcCode;
     }
 
     @Data @EqualsAndHashCode(callSuper = true) public static class AudioAttachment extends WorkspaceId {
@@ -312,6 +313,7 @@ public final class CanvasRequests {
     @Data @EqualsAndHashCode(callSuper = true) public static class AudioQuote extends WorkspaceId {
         @Size(max = 25) private List<@NotNull Long> resourceIds;
         @NotNull @Valid private com.aid.media.dto.OfficialAudioGenerateRequest request;
+        private String funcCode;
     }
 
     @Data @EqualsAndHashCode(callSuper = true) public static class GenerateImage extends GenerationBase {

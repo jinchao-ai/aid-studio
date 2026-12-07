@@ -98,7 +98,13 @@ public final class OfficialAudioContractRegistry {
         if (!field.isBlank()) {
             Object supplied = values.get(field);
             if (supplied != null && !config.getRealModelCode().equals(supplied)) throw new ServiceException("上游模型参数与所选模型不一致");
-            values.put(field, config.getRealModelCode());
+            if (!SeedAudioArkRequest.VENDOR.equals(vendor)) values.put(field, config.getRealModelCode());
+        }
+        if (SeedAudioArkRequest.VENDOR.equals(vendor)) {
+            JsonNode options = JSON.valueToTree(values);
+            SeedAudioArkRequest.validateOptions(options);
+            validate(code + ".client", contract.path("clientSchema"), options);
+            values = SeedAudioArkRequest.toWire(options);
         }
         validateModel(vendor, contract, config.getRealModelCode());
         if(!Set.of("music-2.6","music-cover").contains(config.getRealModelCode())) {
@@ -108,18 +114,24 @@ public final class OfficialAudioContractRegistry {
             if(!allowed)throw com.aid.media.service.MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("所选版本不支持此音频能力");
         }
         ObjectNode body = JSON.valueToTree(values);
-        Schema schema = compiled.computeIfAbsent(code, ignored -> SCHEMAS.getSchema(contract.path("requestSchema")));
-        var failures=schema.validate(body);
-        if (!failures.isEmpty()) {
-            String locations=failures.stream().limit(3).map(error->error.getInstanceLocation()+" ("+error.getKeyword()+")")
-                    .collect(java.util.stream.Collectors.joining("、"));
-            throw com.aid.media.service.MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("音频参数不符合官方契约："+locations);
-        }
+        validate(code, contract.path("requestSchema"), body);
         OfficialAudioConstraints.validate(vendor, code, config, body);
         Map<String, Object> path = removeObject(values, "pathParameters");
         Map<String, Object> query = removeObject(values, "queryParameters");
         return new Plan(code, vendor, contract.path("method").asText(), contract.path("contentType").asText(),
                 contract.path("resultKind").asText(), contract.path("adminOnly").asBoolean(), values, path, query);
+    }
+
+    private void validate(String code, JsonNode definition, JsonNode body) {
+        Schema schema = compiled.computeIfAbsent(code, ignored -> SCHEMAS.getSchema(definition));
+        var failures = schema.validate(body);
+        if (!failures.isEmpty()) {
+            String locations = failures.stream().limit(3)
+                    .map(error -> error.getInstanceLocation() + " (" + error.getKeyword() + ")")
+                    .collect(java.util.stream.Collectors.joining("、"));
+            throw com.aid.media.service.MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID
+                    .reject("音频参数不符合官方契约：" + locations);
+        }
     }
 
     public static boolean hasExplicitOperation(AiModelConfigVo config) {
@@ -131,6 +143,7 @@ public final class OfficialAudioContractRegistry {
         boolean valid = switch (vendor) {
             case "mureka" -> Set.of("mureka-9.5", "mureka-o2", "mureka-8").contains(model);
             case "seed" -> "seed-audio-1.0".equals(model);
+            case SeedAudioArkRequest.VENDOR -> SeedAudioArkRequest.MODEL.equals(model);
             case "minimax" -> Set.of("music-3.0", "music-2.6", "music-cover").contains(model);
             case "elevenlabs" -> Set.of("eleven_v4", "eleven_v4_turbo", "music_v2_5").contains(model);
             case "sonilo" -> model != null && !model.isBlank(); // 公开API无model字段，不向上游伪造版本选择。

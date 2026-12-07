@@ -1,7 +1,6 @@
 package com.aid.media.resolver;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -29,6 +28,7 @@ import com.aid.enums.GenTypeEnum;
 import com.aid.media.dto.MediaVideoGenerateRequest;
 import com.aid.media.dto.ReferenceVideoInput;
 import com.aid.media.service.VerifiedMediaMetadataService;
+import com.aid.media.util.ReferenceVideoTiming;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -140,8 +140,7 @@ public class ReferenceVideoRecordResolver
             String format = persisted.format();
             if (allowProbe) {
                 var actual = verifiedMediaMetadataService.inspect(url, "video");
-                durationMs = actual.durationSeconds().multiply(BigDecimal.valueOf(1000))
-                        .setScale(0, RoundingMode.CEILING).longValueExact();
+                durationMs = ReferenceVideoTiming.toDurationMillis(actual.durationSeconds());
                 sizeBytes = actual.sizeBytes();
                 width = actual.width();
                 height = actual.height();
@@ -163,16 +162,8 @@ public class ReferenceVideoRecordResolver
             metadata = new JSONObject();
         }
         if (metadata == null) metadata = new JSONObject();
-        BigDecimal seconds = positiveDecimal(metadata.get("durationSeconds"));
-        Long durationMs = positiveLong(metadata.get("durationMs"));
-        if (durationMs == null && seconds != null) {
-            try {
-                durationMs = seconds.multiply(BigDecimal.valueOf(1000))
-                        .setScale(0, RoundingMode.CEILING).longValueExact();
-            } catch (ArithmeticException invalid) {
-                durationMs = null;
-            }
-        }
+        Long durationMs = ReferenceVideoTiming.readDurationMillis(
+                metadata.get("durationMs"), metadata.get("durationSeconds"));
         Integer width = positiveInteger(metadata.get("width"));
         Integer height = positiveInteger(metadata.get("height"));
         BigDecimal fps = positiveDecimal(metadata.get("fps"));
@@ -372,27 +363,8 @@ public class ReferenceVideoRecordResolver
         {
             options.remove(key);
         }
-        for (String key : List.of("referenceVideoDurations", "videoDurations", "inputVideoDurations",
-                "inputVideoSeconds", "referenceVideoSeconds", "videoSeconds"))
-        {
-            options.remove(key);
-        }
         options.put("referenceVideos", new ArrayList<>(resolvedUrls));
-        boolean durationsComplete = resolved.stream().allMatch(input ->
-                Objects.nonNull(input.getDurationMs()) && input.getDurationMs() > 0);
-        if (durationsComplete)
-        {
-            options.put("referenceVideoDurations", resolved.stream()
-                    .map(ReferenceVideoInput::getDurationMs)
-                    .map(value -> BigDecimal.valueOf(value).movePointLeft(3).stripTrailingZeros())
-                    .toList());
-            long totalMs = resolved.stream()
-                    .map(ReferenceVideoInput::getDurationMs)
-                    .mapToLong(Long::longValue)
-                    .sum();
-            int totalSeconds = Math.toIntExact(Math.floorDiv(Math.addExact(totalMs, 999L), 1000L));
-            options.put("referenceVideoSeconds", totalSeconds);
-        }
+        ReferenceVideoTiming.applyToOptions(options, resolved);
         request.setOptions(options);
     }
 
@@ -579,7 +551,7 @@ public class ReferenceVideoRecordResolver
                 verifiedMediaMetadataService.inspect(fullUrl, "video");
         TrustedMetadata probed = new TrustedMetadata();
         probed.fileSizeBytes = inspected.sizeBytes() > 0 ? inspected.sizeBytes() : null;
-        probed.durationMs = decimalMilliseconds(inspected.durationSeconds());
+        probed.durationMs = ReferenceVideoTiming.toDurationMillis(inspected.durationSeconds());
         probed.width = inspected.width() > 0 ? inspected.width() : null;
         probed.height = inspected.height() > 0 ? inspected.height() : null;
         probed.fps = inspected.fps() != null && inspected.fps().signum() > 0
@@ -606,16 +578,6 @@ public class ReferenceVideoRecordResolver
             }
         }
         return null;
-    }
-
-    private Long decimalMilliseconds(BigDecimal seconds)
-    {
-        if (seconds == null || seconds.signum() <= 0)
-        {
-            return null;
-        }
-        return seconds.multiply(BigDecimal.valueOf(1000L))
-                .setScale(0, RoundingMode.CEILING).longValueExact();
     }
 
     private String formatFromMime(String mimeType)

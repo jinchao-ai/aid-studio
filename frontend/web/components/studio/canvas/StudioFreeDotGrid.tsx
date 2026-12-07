@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, type MutableRefObject } from 'react'
-import { useStoreApi } from '@xyflow/react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, type MutableRefObject } from 'react'
+import { useStoreApi, type Viewport } from '@xyflow/react'
 import logoSvg from '@/assets/logo-animation/logo.svg'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode } from '@/types/studio'
@@ -37,6 +37,7 @@ export type StudioFreeDotFrame = {
   x: number
   y: number
   zoom: number
+  previewZoom?: number
   births: StudioFreeDotBirth[]
 }
 
@@ -114,7 +115,7 @@ function mountStudioFreeDotLattice(
 
   const requestDraw = () => {
     const current = read()
-    const nextHidden = current.zoom < minZoom
+    const nextHidden = (current.previewZoom ?? current.zoom) < minZoom
     if (hidden !== nextHidden) {
       hidden = nextHidden
       grid.toggleAttribute('data-grid-hidden', hidden)
@@ -122,6 +123,12 @@ function mountStudioFreeDotLattice(
     if (hidden || document.hidden) {
       stopHighlights(current)
       return
+    }
+    // Keep the existing viewport-sized mask during a wheel gesture. Resize or
+    // initialize that tile once if needed, then align it to the committed zoom.
+    if (current.previewZoom !== undefined) {
+      stopHighlights(current)
+      if (!needsResize && lastStep > 0) return
     }
     if (!frame) frame = requestAnimationFrame(draw)
   }
@@ -268,12 +275,26 @@ export function StudioFreeDotLattice({
 }
 
 /** Paint the ambient lattice and its temporary highlight on the same world-aligned points. */
-export function StudioFreeDotGrid({ animate }: { animate: boolean }) {
+export interface StudioFreeDotGridHandle {
+  previewViewport: (viewport: Viewport | null) => void
+}
+
+export const StudioFreeDotGrid = forwardRef<StudioFreeDotGridHandle, { animate: boolean }>(function StudioFreeDotGrid({ animate }, ref) {
   const flow = useStoreApi()
   const { theme } = useStudioFreeTheme()
   const source = useRef<StudioFreeDotFrame>({ theme, animate, x: 0, y: 0, zoom: 1, births: [] })
   const read = useRef<() => StudioFreeDotFrame>(() => source.current)
   const redrawRef = useRef<() => void>(() => {})
+  useImperativeHandle(ref, () => ({
+    previewViewport(viewport) {
+      const previous = source.current.previewZoom
+      const next = viewport?.zoom
+      source.current.previewZoom = next
+      if (previous === undefined || next === undefined || (previous < MIN_VISIBLE_ZOOM) !== (next < MIN_VISIBLE_ZOOM)) {
+        redrawRef.current()
+      }
+    }
+  }), [])
   source.current.theme = theme
   source.current.animate = animate
   read.current = () => {
@@ -297,7 +318,7 @@ export function StudioFreeDotGrid({ animate }: { animate: boolean }) {
     })
     const unsubscribe = useStudioUiStore.subscribe((current, previous) => {
       if (current.scopeKey !== previous.scopeKey) source.current.births = []
-      if (!source.current.animate || motion.matches || document.hidden || flow.getState().transform[2] < MIN_VISIBLE_ZOOM) return
+      if (!source.current.animate || source.current.previewZoom !== undefined || motion.matches || document.hidden || flow.getState().transform[2] < MIN_VISIBLE_ZOOM) return
       const created = locallyCreatedNodes(previous, current)
       if (!created.length) return
       const started = performance.now()
@@ -312,4 +333,4 @@ export function StudioFreeDotGrid({ animate }: { animate: boolean }) {
   }, [animate, flow])
 
   return <StudioFreeDotLattice read={read} redrawRef={redrawRef} minZoom={MIN_VISIBLE_ZOOM} />
-}
+})

@@ -32,18 +32,17 @@ const BACKGROUNDS: Array<{ key: StudioTextBackgroundId; label: string; color: st
   { key: 'sage', label: '鼠尾草', color: 'var(--studio-text-background-sage)' }
 ]
 
-export const StudioTextEditingToolbar = memo(forwardRef<StudioTextEditingToolbarHandle>(
-  function StudioTextEditingToolbar(_, ref) {
+export const StudioTextEditingToolbar = memo(forwardRef<StudioTextEditingToolbarHandle, { nodeId: string; exiting: boolean }>(
+  function StudioTextEditingToolbar({ nodeId, exiting }, ref) {
     const elementRef = useRef<HTMLDivElement>(null)
     const studioMode = useStudioUiStore((state) => state.studioMode)
-    const selectedNodeIds = useStudioUiStore((state) => state.selectedNodeIds)
-    const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === selectedNodeIds[0]))
+    const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === nodeId))
     const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
     const selectNodes = useStudioUiStore((state) => state.selectNodes)
 
     const reposition = useCallback((selectionRect: StudioMediaToolbarRect, viewportRect: StudioMediaToolbarRect) => {
       const element = elementRef.current
-      if (!element || !node) return
+      if (exiting || !element || !node) return
       // 未锚定时工具条是 visibility:hidden。用 offset 量尺寸，避免离屏 getBoundingClientRect 把宽度量成 0。
       const size = {
         width: Math.max(element.offsetWidth, element.scrollWidth, 120),
@@ -58,7 +57,7 @@ export const StudioTextEditingToolbar = memo(forwardRef<StudioTextEditingToolbar
       element.style.visibility = 'visible'
       element.style.pointerEvents = 'auto'
       if (entering) revealStudioCanvasChrome(element, position.placement)
-    }, [node])
+    }, [exiting, node])
 
     useImperativeHandle(ref, () => ({ reposition }), [reposition])
 
@@ -70,7 +69,7 @@ export const StudioTextEditingToolbar = memo(forwardRef<StudioTextEditingToolbar
       delete element.dataset.anchorNodeId
     }, [node?.id])
 
-    if (studioMode !== 'free' || selectedNodeIds.length !== 1 || node?.data.kind !== 'text' || !node.data.textEditingEnabled) {
+    if (studioMode !== 'free' || node?.data.kind !== 'text' || !node.data.textEditingEnabled) {
       return null
     }
 
@@ -84,6 +83,9 @@ export const StudioTextEditingToolbar = memo(forwardRef<StudioTextEditingToolbar
         ref={elementRef}
         className="studio-node-media-toolbar studio-canvas-glass-toolbar nodrag nowheel"
         role="toolbar"
+        aria-hidden={exiting || undefined}
+        inert={exiting}
+        data-canvas-exiting={exiting ? '' : undefined}
         aria-label={`${node.data.title}文本编辑工具栏`}
         style={{ left: -9999, top: 0 }}
         onPointerDown={(event) => event.preventDefault()}

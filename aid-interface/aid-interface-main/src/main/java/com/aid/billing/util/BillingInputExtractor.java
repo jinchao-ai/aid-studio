@@ -43,7 +43,7 @@ public final class BillingInputExtractor {
     /** 图片 expectedImageCount 硬上限（在 capability 上限之上再加一层绝对兜底）。 */
     private static final int IMAGE_EXPECTED_COUNT_HARD_CAP = 16;
     /** 图层拆分的底图与透明图层共用一个请求，仍由所选能力的 maxOutputCount 再限制。 */
-    private static final int IMAGE_LAYER_EXPECTED_COUNT_HARD_CAP = 64;
+    private static final int IMAGE_LAYER_EXPECTED_COUNT_HARD_CAP = com.aid.media.util.Seedream55.MAX_LAYER_IMAGES;
     /** 视频 durationSeconds 硬上限：300 秒足够覆盖任何合法视频生成。 */
     private static final int VIDEO_DURATION_HARD_CAP_SECONDS = 300;
     /** TTS text 字符硬上限（与 StoryboardWorkbenchServiceImpl.TTS_TEXT_MAX_LENGTH 对齐）。 */
@@ -100,6 +100,23 @@ public final class BillingInputExtractor {
                 || "gpt-image-2.6-sunburst".equalsIgnoreCase(upstreamModel)) {
             effectiveSize = com.aid.media.provider.impl.OpenAiImageProviderClient.resolveSize(upstreamModel, request);
         }
+        if (com.aid.media.provider.MiniMaxH3ImageOptions.matches(upstreamModel)) {
+            int count = resolveExpectedImageCount(request);
+            boolean edit = countReferenceImages(request) > 0;
+            Map<String, Object> providerOptions = com.aid.media.provider.MiniMaxH3ImageOptions.resolve(request, count, edit);
+            effectiveSize = (String) providerOptions.get("size");
+            params.put("miniMaxImagePixels", com.aid.media.provider.MiniMaxH3ImageOptions.estimatedOutputPixels(providerOptions));
+            Long fixedPixels = com.aid.media.provider.MiniMaxH3ImageOptions.deliveredPixels(effectiveSize);
+            if (fixedPixels != null) {
+                params.put(com.aid.media.provider.MiniMaxH3ImageOptions.DELIVERED_IMAGE_PIXELS, fixedPixels);
+            }
+            params.put("miniMaxPromptEnhanced", !Boolean.TRUE.equals(providerOptions.get("disable_prompt_enhanced")));
+        }
+        boolean seedream55 = com.aid.media.util.Seedream55.matches(effectiveModelCode);
+        boolean layer = "image_layer_decomposition".equals(request.getCapabilityCode());
+        if (seedream55) {
+            effectiveSize = layer ? request.getSize() : com.aid.media.util.Seedream55.generationSize(request);
+        }
         if (isGptImageModel(effectiveModelCode)) {
             // OpenAI 图片协议只使用 size；不能采信额外的 resolution，否则可伪造低档位绕过 4K 计费。
             resolution = ResolutionUtil.parseResolution(effectiveSize);
@@ -123,7 +140,8 @@ public final class BillingInputExtractor {
         String generateMode = resolveGenerateMode(request, effectiveModelCode);
         params.put("generateMode", generateMode);
         // 预期输出张数：模型级上限保护，配置化优先、硬编码兜底
-        int expectedImageCount = resolveExpectedImageCount(request);
+        int expectedImageCount = seedream55 && layer
+                ? com.aid.media.util.Seedream55.layerCount(request) : resolveExpectedImageCount(request);
         expectedImageCount = ImageBillingCapabilityHelper.normalizeExpectedCount(
                 effectiveModelCode, expectedImageCount, configuredMaxOutputCount);
         params.put("expectedImageCount", expectedImageCount);
@@ -162,7 +180,7 @@ public final class BillingInputExtractor {
         if (CharSequenceUtil.isNotBlank(effectiveSize)) {
             params.put("rawSize", effectiveSize.trim());
         }
-        params.put("outputPixels", resolveOutputPixels(effectiveSize, modelConfig));
+        params.put("outputPixels", seedream55 && layer ? Long.MAX_VALUE : resolveOutputPixels(effectiveSize, modelConfig));
         BillingInput input = new BillingInput("IMAGE", params);
         input.setBudgetContext(request.getBillingBudgetContext());
         return input;
@@ -453,6 +471,13 @@ public final class BillingInputExtractor {
                     .map(com.aid.media.dto.ReferenceVideoInput::getDurationMs).filter(java.util.Objects::nonNull)
                     .reduce(0L, Math::addExact);
             inputVideoSeconds = Math.toIntExact(Math.floorDiv(Math.addExact(durationMs, 999L), 1000L));
+        }
+        if (request.getMiniMaxRegenerationInputSeconds() != null) {
+            inputVideoSeconds = request.getMiniMaxRegenerationInputSeconds();
+            params.put("referenceImageCount", request.getMiniMaxRegenerationInputImages());
+            params.put("inputVideoCount", inputVideoSeconds > 0 ? 1 : 0);
+            params.put("referenceVideoCount", inputVideoSeconds > 0 ? 1 : 0);
+            params.put("hasVideoInput", inputVideoSeconds > 0);
         }
         params.put("inputVideoSeconds", inputVideoSeconds);
         String generateMode = null;

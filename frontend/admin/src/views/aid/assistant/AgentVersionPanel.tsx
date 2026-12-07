@@ -18,6 +18,7 @@ import {
   type RuntimeAgentVersion, type RuntimeAgentBuiltinCode, type RuntimeId
 } from '@/api/aid/assistantRuntimeAgent';
 import type { SkillTextModelOption } from '@/api/aid/skill';
+import { removableAgentModels } from './runtimeAgentModelOptions';
 import { useAuth } from '@/hooks/useAuth';
 import { wasRequestErrorReported } from '@/utils/request';
 import { resolveRuntimeAgentBindings } from '@/utils/runtimeAgentBindingResolver';
@@ -1075,10 +1076,14 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
     </Space> }
   ];
 
-  const modelOptions = models.map((item) => ({
-    value: item.modelCode, disabled: !item.available,
+  const modelOptions = removableAgentModels(models, selectableModelCodes || []).map((item) => ({
+    value: item.modelCode,
     label: `${item.modelName || item.modelCode}${item.providerName ? ` · ${item.providerName}` : ''}${item.available ? '' : `（${item.unavailableReason || '不可用'}）`}`
   }));
+  const activeModelCodes = new Set(models.filter((model) => model.available).map((model) => model.modelCode));
+  const defaultModelOptions = modelOptions.filter((option) =>
+    selectableModelCodes?.includes(option.value) && activeModelCodes.has(option.value)
+  );
   const unresolvedSkillVersionIds = editorBindingResolution?.unresolvedSkillVersionIds || [];
   const unresolvedToolCodes = editorBindingResolution?.unresolvedToolCodes || [];
   const unresolvedSkillLabels = unresolvedSkillVersionIds.map((id) => {
@@ -1265,14 +1270,14 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
                   onChange={(codes: string[]) => {
                     const currentDefault = editorForm.getFieldValue('defaultModelCode');
                     if (!codes.includes(currentDefault)) {
-                      editorForm.setFieldValue('defaultModelCode', codes.find((code) => models.some((model) => model.modelCode === code && model.available)));
+                      editorForm.setFieldValue('defaultModelCode', undefined);
                     }
                     setValidation(undefined);
                     setValidationError('');
                   }} />
               </Form.Item>
               <Form.Item name="defaultModelCode" label="默认模型" dependencies={['selectableModelCodes']} rules={[{ required: true }]}>
-                <Select showSearch optionFilterProp="label" options={modelOptions.filter((option) => (selectableModelCodes || []).includes(option.value))} />
+                <Select showSearch optionFilterProp="label" options={defaultModelOptions} />
               </Form.Item>
               <Paragraph type="secondary">费用与能力来自既有模型、Provider 和 SKU 配置；此处不复制价格。</Paragraph>
             </Card>

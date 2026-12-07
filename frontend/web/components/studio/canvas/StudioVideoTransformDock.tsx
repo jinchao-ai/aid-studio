@@ -10,7 +10,7 @@ import { useStudioVideoTransform } from '@/hooks/studio/useStudioVideoTransform'
 import { StudioVideoClipTimeline } from '@/components/studio/composer/StudioVideoClipTimeline'
 import { placeStudioImageEditToolbar } from '@/utils/studio/studioImageEditToolbarLayout'
 import { applyCropHandleDelta, type StudioCropHandle } from '@/utils/studio/studioImageAiTools'
-import { createStudioVideoClipRange } from '@/utils/studio/studioVideoClip'
+import { createStudioVideoClipRange, normalizeStudioVideoClipRange } from '@/utils/studio/studioVideoClip'
 import { editVideoRange, videoCropPixels, videoEditorKeyRange } from '@/utils/studio/studioVideoEditing'
 import type { StudioVideoClipDockHandle } from './StudioVideoClipDock'
 import './studio-video-transform.css'
@@ -85,8 +85,9 @@ export const StudioVideoTransformDock = forwardRef<StudioVideoClipDockHandle, {
         if (!Number.isFinite(video.duration) || video.duration <= 0) return
         setMetadata({ width: video.videoWidth, height: video.videoHeight, duration: video.duration })
         const current = latestSession.current.range
-        if (Math.abs(current.durationSeconds - video.duration) > 0.01) {
-          patch({ range: createStudioVideoClipRange(video.duration) })
+        if (Math.abs(current.durationSeconds - video.duration) > 0.000001) {
+          const fullRange = current.startSeconds === 0 && current.endSeconds === current.durationSeconds
+          patch({ range: fullRange ? createStudioVideoClipRange(video.duration) : normalizeStudioVideoClipRange(current, video.duration) })
         }
       }
       const onTime = () => setPlayhead(video.currentTime)
@@ -136,6 +137,8 @@ export const StudioVideoTransformDock = forwardRef<StudioVideoClipDockHandle, {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
       const key = event.key.toLowerCase()
+      if ((key === 'arrowleft' || key === 'arrowright')
+        && event.target instanceof HTMLElement && event.target.closest('.studio-video-clip__handle')) return
       if (!['escape', 'enter', ' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'i', 'o'].includes(key)) return
       if (cropMode && !['escape', 'enter'].includes(key)) return
       event.preventDefault()

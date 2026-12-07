@@ -11,6 +11,7 @@ import com.aid.media.provider.ReferencePromptSanitizer;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -104,13 +105,13 @@ public final class Wan3VideoRequestBuilder {
                 && requestedDuration <= DashscopeConstants.WAN3_MAX_OUTPUT_SECONDS, "时长不支持");
 
         int inputVideoSeconds = validateInputVideoDurations(request, inputs.videos());
+        long inputVideoMs = validatedInputVideoMs(request, inputs.videos(), inputVideoSeconds);
+        long availableOutputMs = DashscopeConstants.WAN3_MAX_OUTPUT_SECONDS * 1000L - inputVideoMs;
         if (!inputs.videos().isEmpty() && requestedDuration > 0) {
-            require(inputVideoSeconds + requestedDuration <= DashscopeConstants.WAN3_MAX_OUTPUT_SECONDS,
-                    "总时长超限");
+            require(requestedDuration * 1000L <= availableOutputMs, "总时长超限");
         }
         int safeOutputSeconds = requestedDuration == -1
-                ? Math.max(DashscopeConstants.WAN3_MIN_OUTPUT_SECONDS,
-                    DashscopeConstants.WAN3_MAX_OUTPUT_SECONDS - inputVideoSeconds)
+                ? Math.max(DashscopeConstants.WAN3_MIN_OUTPUT_SECONDS, Math.toIntExact(availableOutputMs / 1000L))
                 : requestedDuration;
         Map<String, Object> options = request.getOptions() == null
                 ? new LinkedHashMap<>() : new LinkedHashMap<>(request.getOptions());
@@ -200,6 +201,33 @@ public final class Wan3VideoRequestBuilder {
         require(declaredTotal >= videos.size()
                 && declaredTotal <= DashscopeConstants.WAN3_MAX_INPUT_VIDEO_SECONDS, "输入视频超时");
         return declaredTotal;
+    }
+
+    /** 实际视频仍会发给上游，应基于可信毫秒判断素材是否触及模型限制。 */
+    private static long validatedInputVideoMs(MediaVideoGenerateRequest request, List<String> videos, int inputVideoSeconds) {
+        long fallbackMs = inputVideoSeconds * 1000L;
+        if (videos.isEmpty() || request.getResolvedReferenceVideos() == null) {
+            return fallbackMs;
+        }
+        Map<String, Long> known = new HashMap<>();
+        for (var reference : request.getResolvedReferenceVideos()) {
+            if (reference != null && reference.getDurationMs() != null) {
+                known.put(reference.getVideoUrl(), reference.getDurationMs());
+            }
+        }
+        if (!known.keySet().containsAll(videos)) {
+            return fallbackMs;
+        }
+        long maxMs = DashscopeConstants.WAN3_MAX_INPUT_VIDEO_SECONDS * 1000L;
+        long totalMs = 0L;
+        for (String video : videos) {
+            long durationMs = known.get(video);
+            require(durationMs >= DashscopeConstants.WAN3_MIN_MEDIA_SECONDS * 1000L && durationMs <= maxMs,
+                    "视频时长不符");
+            totalMs += durationMs;
+        }
+        require(totalMs <= maxMs, "输入视频超时");
+        return totalMs;
     }
 
     private static void validateAudioMetadata(MediaVideoGenerateRequest request,

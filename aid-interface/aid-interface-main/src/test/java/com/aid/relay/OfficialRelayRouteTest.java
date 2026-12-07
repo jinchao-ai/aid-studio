@@ -68,6 +68,12 @@ class OfficialRelayRouteTest {
 
         var connection = service.selectedConnection(record, owner);
         assertNotNull(connection);
+        owner.setProviderName("Example");
+        owner.setStatus("1");
+        assertTrue(assertThrows(ServiceException.class, () -> service.selectedConnection(record, owner))
+                .getMessage().contains("Example 官方厂商已关闭"));
+        owner.setStatus("0");
+        assertNotNull(service.selectedConnection(record, owner));
         connection.accept(config);
         assertEquals("/provider/video/tasks", config.getApiSuffix());
         assertEquals("/provider/video/task/%s", config.getTaskQuerySuffix());
@@ -209,6 +215,10 @@ class OfficialRelayRouteTest {
 
         var candidates = List.of(forwarded, owned, nativeModel, other, noAccess, disabled);
         var owners = Map.of(73L, relay, 19L, official, 20L, aggregate);
+        assertEquals(Set.of(1L, 2L, 3L), service.activeMonitorModelIds(relay, candidates, owners));
+        official.setStatus("1");
+        assertEquals(Set.of(2L), service.activeMonitorModelIds(relay, candidates, owners));
+        official.setStatus("0");
         assertEquals(Set.of(1L, 2L, 3L), service.activeMonitorModelIds(relay, candidates, owners));
         relay.setStatus("1");
         assertEquals(Set.of(), service.activeMonitorModelIds(relay, candidates, owners));

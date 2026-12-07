@@ -6,6 +6,7 @@ export type StudioComposerUpstreamThumb = {
   title: string
   nodeId: string
   mediaKind: StudioMediaKind
+  removable: boolean
 }
 
 /** 本节点入边上游、带图片 media 的缩略图候选（纯派生，无 store）。 */
@@ -26,13 +27,15 @@ export function listStudioComposerUpstreamThumbs(
     const mediaKind = source.data.mediaKind
       ?? (source.data.kind === 'video' ? 'video' : source.data.kind === 'image' ? 'image' : undefined)
     if (mediaKind !== 'image' && mediaKind !== 'video') continue
-    if (mediaKind === 'video' && !acceptsSourceVideo) continue
+    if (mediaKind === 'video' && !acceptsSourceVideo
+      && !(target?.data.kind === 'video' && edge.data?.kind === 'reference')) continue
     result.push({
       key: source.id,
       nodeId: source.id,
       previewUrl: source.data.mediaUrl,
       title: source.data.title,
-      mediaKind
+      mediaKind,
+      removable: !edge.data?.flowManaged
     })
   }
   return result
@@ -45,6 +48,6 @@ export function studioComposerUpstreamSignature(
   edges: StudioFlowEdge[]
 ): string {
   return listStudioComposerUpstreamThumbs(nodeId, nodes, edges)
-    .map((item) => `${item.nodeId}\0${item.previewUrl}\0${item.title}\0${item.mediaKind}`)
+    .map((item) => `${item.nodeId}\0${item.previewUrl}\0${item.title}\0${item.mediaKind}\0${item.removable}`)
     .join('\n')
 }

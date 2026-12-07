@@ -10,17 +10,17 @@ import { studioExplicitModelSelection } from '@/utils/studio/studioExplicitModel
 export function useCanvasComposerModel(
   original: StudioCanvasNode,
   models: UserModelListItem[],
-  options: { enabled: boolean; loading: boolean; preferredModelCode?: string; capability?: string }
+  options: { enabled: boolean; loading: boolean; preferredModelCode?: string; capability?: string; draftPatch?: Partial<StudioNodeData> }
 ) {
   const scopeKey = useStudioUiStore((state) => state.scopeKey)
   const missing = !String(original.data.model || '').trim()
   const model = options.enabled && !options.loading && missing
     ? pickStudioComposerDefaultModel(models, [options.preferredModelCode]) : undefined
-  const patch: Partial<StudioNodeData> | undefined = model
+  const patch: Partial<StudioNodeData> | undefined = options.draftPatch ?? (model
     ? original.data.kind === 'image' || original.data.kind === 'video'
       ? studioExplicitModelSelection(original.data.kind, model, original.data.generationOptions ?? {}, Boolean(options.capability))
       : { model: model.modelCode, modelName: model.modelName, modelCostCredits: model.costCredits, modelIsFree: model.isFree }
-    : undefined
+    : undefined)
   const node = patch ? { ...original, data: { ...original.data, ...patch } } : original
 
   const commit = (changes: Partial<StudioNodeData> = {}) => {

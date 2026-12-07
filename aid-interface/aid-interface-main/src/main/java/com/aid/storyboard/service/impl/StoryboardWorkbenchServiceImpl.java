@@ -2828,6 +2828,42 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 .collect(Collectors.toList());
     }
     @Override
+    public com.aid.media.dto.MediaAudioGenerateRequest prepareVideoSoundtrack(
+            com.aid.storyboard.dto.StoryboardSoundtrackRequest input, Long userId) {
+        Long episodeId = validateProjectAndEpisode(input.projectId(), input.episodeId(), userId);
+        AidGenRecord source = aidGenRecordService.getOne(Wrappers.<AidGenRecord>lambdaQuery()
+                .select(AidGenRecord::getId, AidGenRecord::getFileUrl)
+                .eq(AidGenRecord::getId, input.sourceRecordId())
+                .eq(AidGenRecord::getUserId, userId)
+                .eq(AidGenRecord::getProjectId, input.projectId())
+                .eq(AidGenRecord::getEpisodeId, episodeId)
+                .eq(AidGenRecord::getStoryboardId, input.storyboardId())
+                .eq(AidGenRecord::getDelFlag, DEL_FLAG_NORMAL)
+                .eq(AidGenRecord::getStatus, 1)
+                .in(AidGenRecord::getGenType, ORIGINAL_VIDEO_GEN_TYPES)
+                .last("LIMIT 1"));
+        if (source == null || StrUtil.isBlank(source.getFileUrl())) throw new ServiceException("分镜源视频不可用");
+        var parameters = new java.util.LinkedHashMap<String, Object>();
+        if (input.request().getParameters() != null) parameters.putAll(input.request().getParameters());
+        parameters.put("video_url", mediaUrlResolver.toFullUrl(source.getFileUrl()));
+        var includes = new java.util.LinkedHashSet<>();
+        if (parameters.get("include") instanceof List<?> list) includes.addAll(list);
+        includes.add("video_url");
+        parameters.put("include", List.copyOf(includes));
+        var transport = new com.aid.media.dto.OfficialAudioGenerateRequest();
+        transport.setModelCode(input.request().getModelCode());
+        transport.setCapabilityCode(input.request().getCapabilityCode());
+        transport.setParameters(parameters);
+        transport.setRequestKey(input.request().getRequestKey());
+        var request = transport.toInternal(userId);
+        request.setBusinessFuncCode("storyboard.video.soundtrack");
+        request.setProjectId(input.projectId());
+        request.setEpisodeId(episodeId);
+        request.setBizTaskId(source.getId());
+        return request;
+    }
+
+    @Override
     public GenRecordVO getGenRecordDetail(GenRecordDetailRequest request, Long userId) {
         AidGenRecord record = aidGenRecordService.getById(request.getId());
         if (Objects.isNull(record) || !Objects.equals(DEL_FLAG_NORMAL, record.getDelFlag())) {

@@ -102,7 +102,11 @@ export default function ProviderPanel(props: Props) {
   }, [list, kw]);
 
   useEffect(() => {
-    if (active) setExpandedCategory(providerCategory(active));
+    if (active) {
+      setExpandedCategory(providerCategory(active));
+      setKw(previous => [active.providerName, active.providerCode].some(text =>
+        text?.toLowerCase().includes(previous.toLowerCase())) ? previous : '');
+    }
   }, [active?.id]);
 
   // 展开选中行的操作区后，保证整行（包括操作按钮）仍在当前分组的滚动区域内。

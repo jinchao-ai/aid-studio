@@ -3,7 +3,7 @@
 import {
   AppstoreOutlined,
   CloudUploadOutlined,
-  LinkOutlined,
+  SelectOutlined,
   LoadingOutlined,
   PlayCircleOutlined,
   SoundOutlined,
@@ -27,6 +27,7 @@ import {
 } from '@/utils/studio/studioFrameBreakdown'
 import { StudioCanvasDropdownPopover, type StudioCanvasDropdownItem } from './StudioCanvasDropdownMenu'
 import { StudioCanvasTooltip } from './StudioCanvasTooltip'
+import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 
 const DIMENSION_ICONS: Record<string, ReactNode> = {
   storyboard: <AppstoreOutlined />,
@@ -75,7 +76,7 @@ export function StudioFrameBreakdownNode({
     {
       key: 'canvas',
       label: '从画布选择',
-      icon: <LinkOutlined />,
+      icon: <StudioChromeIcon name="reference" fallback={<SelectOutlined />} />,
       disabled: readOnly || !hasCanvasVideos || uploading,
       disabledHint: readOnly
         ? '当前为只读画布'

@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { useCallback, useState, type ReactNode } from 'react'
 import { StudioChromeIcon, type StudioChromeIconName } from '@/components/studio/theme/StudioChromeIcon'
 import {
@@ -64,7 +66,7 @@ export function StudioNodeMediaVideoTools({ node }: { node: StudioCanvasNode }) 
 
   const focusNode = useCallback((nodeId: string) => {
     window.requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId } }))
+      requestStudioNodeToolFocus(nodeId)
     })
   }, [])
 

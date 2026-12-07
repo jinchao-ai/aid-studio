@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { message } from 'antd'
 import { createStudioTask, useStudioUiStore } from '@/stores/studioUi'
@@ -111,7 +113,7 @@ export function useStudioVideoTransform(node: StudioCanvasNode, session: StudioV
         if (state?.videoClipSession === session) {
           state.closeVideoClipSession(session)
           state.selectNodes([targetId])
-          window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId: targetId } }))
+          requestStudioNodeToolFocus(targetId)
         }
       }
     } catch (error) {

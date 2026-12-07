@@ -8,6 +8,10 @@ export interface StudioCanvasTooltipProps extends TooltipProps {
   anchorToChild?: boolean
 }
 
+// rc-trigger opens focus tooltips with flushSync. Native focus/blur can be
+// dispatched by modal focus restoration during a React commit.
+const focusTiming = { focusDelay: 0.001, blurDelay: 0.001 }
+
 const popupContainer = (trigger: HTMLElement) =>
   trigger.closest<HTMLElement>('[data-studio-free-theme-scope]') ?? document.body
 
@@ -43,6 +47,7 @@ export function StudioCanvasTooltip({
   return (
     <Tooltip
       {...props}
+      {...focusTiming}
       mouseEnterDelay={mouseEnterDelay}
       mouseLeaveDelay={mouseLeaveDelay}
       arrow={arrow}

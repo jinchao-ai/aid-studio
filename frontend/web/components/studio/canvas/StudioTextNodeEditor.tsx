@@ -63,6 +63,11 @@ export function StudioTextNodeEditor({
     })
   }, [nodeId])
 
+  const expand = useCallback(() => {
+    persist()
+    onExpand()
+  }, [onExpand, persist])
+
   useEffect(() => {
     const editor = editorRef.current
     if (!editor || document.activeElement === editor || normalizedEditorText(editor) === text) return
@@ -102,8 +107,7 @@ export function StudioTextNodeEditor({
         return
       }
       if (detail.command.type === 'expand') {
-        persist()
-        onExpand()
+        expand()
         return
       }
       editor.focus()
@@ -129,7 +133,7 @@ export function StudioTextNodeEditor({
       window.removeEventListener(STUDIO_TEXT_EDITOR_FOCUS_EVENT, focusEditor)
       window.removeEventListener(STUDIO_TEXT_EDITOR_COMMAND_EVENT, runCommand)
     }
-  }, [enterEditing, nodeId, onExpand, persist])
+  }, [enterEditing, expand, nodeId, persist])
 
   useEffect(() => {
     if (selected) return
@@ -181,6 +185,13 @@ export function StudioTextNodeEditor({
           if (editing) event.stopPropagation()
         }}
       />
+      <button type="button" className="studio-script-node-preview__view nodrag"
+        aria-label="查看文本正文"
+        onPointerDown={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onClick={(event) => { event.stopPropagation(); expand() }}>
+        查看 →
+      </button>
     </div>
   )
 }

@@ -29,7 +29,7 @@ public class OfficialAudioClientContract {
         if (operation.isBlank()) return null;
         JsonNode contract = contracts.contract(operation);
         if (contract.path("adminOnly").asBoolean()) return null;
-        ObjectNode schema = contract.path("requestSchema").deepCopy();
+        ObjectNode schema = (contract.has("clientSchema") ? contract.path("clientSchema") : contract.path("requestSchema")).deepCopy();
         removeCredentialFields(schema);
         if ("mureka-o2".equals(model.getRealModelCode())) schema.withObject("/properties").remove(List.of("vocal_id", "melody_id"));
         if ("music-3.0".equals(model.getRealModelCode())) schema.withObject("/properties").remove(List.of("audio_url", "audio_base64", "cover_feature_id"));
@@ -58,10 +58,18 @@ public class OfficialAudioClientContract {
         result.put("managedFields", modelField.isBlank() ? List.of("queryParameters.model_id")
                 : List.of(modelField, "queryParameters.model_id"));
         result.put("promptPath", promptPath(operation, schema));
-        result.put("files", files(operation, schema));
-        result.put("sharedChoices", sharedChoices(configured));
+        result.put("files", contract.has("files") ? JSON.convertValue(contract.path("files"), Map.class) : files(operation, schema));
+        Map<String, Object> choices = sharedChoices(configured);
+        if (operation.startsWith("seed-ark.") && schema.path("properties").has("reference_audio")) {
+            List<String> references = new java.util.ArrayList<>();
+            for (JsonNode id : configured.path("officialSharedSeedSpeakerIds")) references.add("speaker://" + id.asText());
+            for (JsonNode id : configured.path("officialSharedSeedFileIds")) references.add("file://" + id.asText());
+            if (!references.isEmpty()) choices.put("reference_audio.*", references);
+        }
+        result.put("sharedChoices", choices);
         result.put("rules", rules(operation, schema));
-        result.put("choiceLabels", Map.of("language_code", languageLabels));
+        result.put("choiceLabels", contract.has("choiceLabels")
+                ? JSON.convertValue(contract.path("choiceLabels"), Map.class) : Map.of("language_code", languageLabels));
         if (operation.equals("elevenlabs.ws.text_to_dialogue_stream_input")) {
             String voice = configured.path("officialSharedVoiceIds").path(0).asText("");
             result.put("initialParameters", Map.of("messages", List.of(Map.of("voices", List.of(voice)),
@@ -81,6 +89,9 @@ public class OfficialAudioClientContract {
             result.add(rule("upload_audio_id", "present", null, "song_id", "forbidden", null));
             if (Set.of("mureka.post.song_extend", "mureka.post.track_generate", "mureka.post.song_region_edit", "mureka.post.song_remix").contains(operation))
                 result.add(rule("song_id", "absent", null, "upload_audio_id", "required", null));
+        }
+        if (operation.startsWith("seed-ark.")) {
+            result.add(rule("output_format", "eq", "ogg_opus", "audio_config.sample_rate", "choices", List.of(48000)));
         }
         if (operation.equals("seed.post.audio_generate")) {
             result.add(rule("audio_config.format", "eq", "ogg_opus", "audio_config.sample_rate", "choices", List.of(48000)));

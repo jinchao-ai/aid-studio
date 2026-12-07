@@ -471,7 +471,7 @@ public class CanvasUserController extends BaseController {
                 case "IMAGE" -> Set.of("jpg", "jpeg", "png", "webp", "gif", "bmp");
                 case "VIDEO" -> Set.of("mp4", "mov", "webm", "m4v");
                 case "AUDIO" -> Set.of("mp3", "wav", "m4a", "aac", "ogg", "flac");
-                case "DOCUMENT" -> Set.of("pdf", "txt");
+                case "DOCUMENT" -> Set.of("pdf", "txt", "srt");
                 default -> throw new com.aid.common.exception.ServiceException("mediaType 类型不支持");
             };
             if (!allowed.contains(ext)) throw new com.aid.common.exception.ServiceException("文件扩展名与 mediaType 不匹配: " + name);

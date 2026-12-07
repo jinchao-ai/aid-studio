@@ -3,6 +3,7 @@ package com.aid.media.provider;
 import com.aid.common.error.TaskErrorCode;
 import com.aid.common.error.TaskErrorPresentation;
 import com.aid.domain.vo.AiModelConfigVo;
+import com.aid.media.provider.impl.MinimaxH3ContextIrClient;
 import com.aid.media.service.MediaPreparationErrorCode;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -10,7 +11,8 @@ import com.alibaba.fastjson2.JSONObject;
 /** One model/route budget for every text entry. Limits are metadata, never model-name rules. */
 public final class TextContextBudget {
     private TextContextBudget() { }
-    public record Limits(int context, int input, int output, int utilizationPercent) {
+    public record Limits(int context, int input, int output, int utilizationPercent,
+                         boolean requiresTokenWindow) {
         public long usableContext() { return (long) context * utilizationPercent / 100; }
     }
 
@@ -24,13 +26,17 @@ public final class TextContextBudget {
         if (percent == 0) percent = 90;
         if (percent < 1 || percent > 90)
             throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("上下文使用比例须在1至90之间");
+        // MiniMax's prompt enhancer defines single-turn character and media limits, checked by its adapter.
+        boolean requiresTokenWindow = model == null
+                || !MinimaxH3ContextIrClient.PROTOCOL.equals(model.getProtocol());
         return new Limits(smaller(number(cap, "contextWindowTokens"), number(cap, "channelContextWindowTokens")),
                 smaller(number(cap, "maxInputTokens"), number(cap, "channelMaxInputTokens")),
-                smaller(number(cap, "maxOutputTokens"), number(cap, "channelMaxOutputTokens")), percent);
+                smaller(number(cap, "maxOutputTokens"), number(cap, "channelMaxOutputTokens")), percent,
+                requiresTokenWindow);
     }
 
     public static void validate(int input, int conservativeBytes, int output, Limits limits) {
-        if (limits.context() == 0)
+        if (limits.context() == 0 && limits.requiresTokenWindow())
             throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
                     "文本模型未配置上下文上限，请先完善模型能力配置");
         boolean tooLarge = input > TextOutputLimitResolver.ABSOLUTE_INPUT_TOKENS

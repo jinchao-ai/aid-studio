@@ -143,9 +143,11 @@ public class MediaTaskArchiveService {
 
         boolean firstTerminalCompaction =
             !MediaTaskPayloadSanitizer.isPayloadCompacted(safeRequestJson);
+        boolean h3Source = com.aid.media.constants.MinimaxH3Constants.PROTOCOL_VIDEO.equals(task.getProtocol())
+            && com.aid.media.constants.MinimaxH3Constants.REAL_MODEL_CODE.equals(task.getModelName());
         String compactRequestJson = MediaTaskPayloadSanitizer.sanitizeForStorage(
             MediaTaskPayloadSanitizer.compactTerminalRequest(
-                task.getMediaType(), targetStatus, safeRequestJson));
+                task.getMediaType(), targetStatus, safeRequestJson, h3Source));
 
         ArchiveRecord archiveRecord = null;
         if (firstTerminalCompaction
@@ -155,9 +157,13 @@ public class MediaTaskArchiveService {
         }
         // 普通响应正文清空；函数结果尚无独立列，仅保留受控摘要，不能丢失幂等重放标识。
         // 使用空串保证 updateById 的 NOT_NULL 策略也会真实清空旧响应。
-        String toolResult = "TEXT".equals(task.getMediaType()) && "SUCCEEDED".equals(targetStatus)
+        String compactResponse = "TEXT".equals(task.getMediaType()) && "SUCCEEDED".equals(targetStatus)
                 ? com.aid.media.provider.TextToolResultSupport.compactSnapshot(safeResponseJson) : "";
-        return new PreparedTerminalPayload(compactRequestJson, toolResult, archiveRecord);
+        if ("TEXT".equals(task.getMediaType()) && "SUCCEEDED".equals(targetStatus)
+                && com.aid.media.provider.impl.MinimaxH3ContextIrClient.PROTOCOL.equals(task.getProtocol())) {
+            compactResponse = com.aid.media.provider.impl.MinimaxH3ContextIrClient.compactResultMetadata(safeResponseJson);
+        }
+        return new PreparedTerminalPayload(compactRequestJson, compactResponse, archiveRecord);
     }
 
     /**

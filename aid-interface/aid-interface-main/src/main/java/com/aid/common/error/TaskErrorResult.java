@@ -1,5 +1,6 @@
 package com.aid.common.error;
 
+import com.aid.common.utils.UserFacingErrorMessage;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Builder;
 import lombok.Data;
@@ -51,7 +52,11 @@ public class TaskErrorResult {
      * 旧前端只读 errorMessage，新前端读结构化字段。
      */
     public String getErrorMessage() {
-        return userMessage;
+        return getUserMessage();
+    }
+
+    public String getUserMessage() {
+        return UserFacingErrorMessage.localize(userMessage, TaskErrorCode.AI_GENERATION_FAILED.getUserMessage());
     }
     /**
      * 从枚举 + 原始错误信息构建结果。

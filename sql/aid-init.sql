@@ -5,7 +5,7 @@ DROP PROCEDURE IF EXISTS aid_require_normalized_skill_identity$$
 CREATE PROCEDURE aid_require_normalized_skill_identity()
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='aid_skill') THEN
-    IF EXISTS (SELECT 1 FROM aid_skill WHERE del_flag='0' AND skill_code IN ('aid-screenwriter-craft','aid-screenwriter-adapt','aid-screenwriter-review','aid-method-automotive-sensory-ad','aid-method-branching-boxing-drama','aid-method-character-turnaround','aid-method-character-wardrobe','aid-method-cinematic-travelogue','aid-method-classic-wuxia-direction','aid-method-combat-motion','aid-method-eastern-atmosphere','aid-method-feminine-character','aid-method-frontier-duel-cinema','aid-method-gameplay-promo','aid-method-gothic-power-drama','aid-method-grounded-fight-choreography','aid-method-immersive-one-take','aid-method-manga-hero','aid-method-manga-heroine','aid-method-modern-oriental-ad','aid-method-observational-family-cinema','aid-method-photoreal-restoration','aid-method-reference-video-remake','aid-method-romance-fantasy-series','aid-method-script-character-visuals','aid-method-story-led-commercial','aid-method-symmetry-color-cinema','aid-method-youthful-character-look','character-card-image','character-turnaround-image','character-face-turnaround-image','character-form-image','storyboard-scene-image','storyboard-prop-image','storyboard-nine-grid','storyboard-four-grid','storyboard-25-grid','storyboard-light-correction','storyboard-time-forward','storyboard-time-backward','screenplay-write','screenplay-review')) THEN
+    IF EXISTS (SELECT 1 FROM aid_skill WHERE del_flag='0' AND skill_code IN ('aid-screenwriter-craft','aid-screenwriter-adapt','aid-screenwriter-review','aid-method-automotive-sensory-ad','aid-method-branching-boxing-drama','aid-method-character-turnaround','aid-method-character-wardrobe','aid-method-cinematic-travelogue','aid-method-classic-wuxia-direction','aid-method-combat-motion','aid-method-eastern-atmosphere','aid-method-feminine-character','aid-method-frontier-duel-cinema','aid-method-gameplay-promo','aid-method-gothic-power-drama','aid-method-grounded-fight-choreography','aid-method-immersive-one-take','aid-method-manga-hero','aid-method-manga-heroine','aid-method-modern-oriental-ad','aid-method-observational-family-cinema','aid-method-photoreal-restoration','aid-method-reference-video-remake','aid-method-romance-fantasy-series','aid-method-script-character-visuals','aid-method-story-led-commercial','aid-method-symmetry-color-cinema','aid-method-youthful-character-look','character-card-image','character-turnaround-image','character-face-turnaround-image','character-form-image','storyboard-scene-image','storyboard-prop-image','storyboard-nine-grid','storyboard-four-grid','storyboard-25-grid','storyboard-light-correction','storyboard-time-forward','storyboard-time-backward')) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Stop backend and run normalize_skill_identities.py before this SQL';
     END IF;
   END IF;
@@ -1323,7 +1323,7 @@ INSERT INTO `aid_config` VALUES (105, 'oss', 'bucketName', '', 'Bucket名称', '
 INSERT INTO `aid_config` VALUES (106, 'oss', 'prefix', '', '路径前缀', '0', 9, '2026-04-02 15:17:46', '', 'system', '2026-06-27 14:55:27', 'OSS文件路径前缀（如 aid）', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (107, 'oss', 'resourceAccessDomain', '', '资源访问地址', '0', 10, '2026-04-02 15:17:46', '', 'system', '2026-08-20 00:00:00', '必填，仅填写协议和域名（如 https://cdn.example.com），不要填写路径；用于系统页面正常访问资源，不参与对象存储临时签名', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (108, 'oss', 'maxFileSize', '5242880', '最大文件大小(字节)', '0', 3, '2026-04-02 15:17:46', '', 'system', '2026-04-23 21:03:46', '最大文件大小（默认5242880=5MB）', NULL, NULL, 0);
-INSERT INTO `aid_config` VALUES (109, 'oss', 'allowedExtensions', 'jpg,jpeg,png,gif,bmp,webp,pdf,doc,docx,mp4,mp3', '允许的文件类型', '0', 8, '2026-04-02 15:17:46', '', 'system', '2026-04-23 21:03:46', '允许上传的文件扩展名（逗号分隔）', NULL, NULL, 0);
+INSERT INTO `aid_config` VALUES (109, 'oss', 'allowedExtensions', 'jpg,jpeg,png,gif,bmp,webp,pdf,doc,docx,mp4,mp3,srt', '允许的文件类型', '0', 8, '2026-04-02 15:17:46', '', 'system', '2026-04-23 21:03:46', '允许上传的文件扩展名（逗号分隔）', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (110, 'mq', 'mqType', 'rocketmq', '消息队列类型', '0', 1, '2026-04-12 02:41:00', '', '', '2026-05-11 23:41:21', '消息队列类型（rocketmq / redis），二者只能选一个', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (111, 'mq', 'enabled', 'false', '是否启用', '0', 2, '2026-04-12 02:41:00', '', 'system', '2026-08-08 00:00:00', '消息队列总开关；仅在已配置RocketMQ基础设施并显式开启后启用', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (120, 'media', 'media_concurrent_limit_global', '50', '系统全局最大并发任务数', '0', 1, '2026-04-16 23:27:17', '', '', NULL, NULL, NULL, NULL, 0);
@@ -1401,7 +1401,7 @@ INSERT INTO `aid_config` VALUES (277, 'mps', 'aliyunRegion', 'cn-shanghai', '阿
 INSERT INTO `aid_config` VALUES (278, 'mps', 'aliyunCallbackUrl', '', '阿里云IMS回调地址', '0', 11, '2026-06-29 23:14:38', 'system', 'system', '2026-08-20 00:00:00', '可留空使用补偿轮询；填写完整HTTPS地址可更快收口', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (279, 'mps', 'aliyunMaxConcurrency', '5', '阿里云IMS最大并发数', '0', 12, '2026-06-29 23:14:38', 'system', 'system', '2026-08-20 00:00:00', '达到上限后的任务继续排队', NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (280, 'mps', 'ffmpegPath', '/opt/aid-ffmpeg/current/ffmpeg', 'FFmpeg可执行文件', '0', 13, '2026-06-29 23:14:38', 'system', 'system', '2026-08-20 00:00:00', '默认使用AID受管运行时；自定义时填写可执行文件绝对路径', NULL, NULL, 0);
-INSERT INTO `aid_config` VALUES (281, 'oss', 'uploadTypeLimits', '[{\"name\":\"图片\",\"maxSizeMb\":10,\"extensions\":[\"jpg\",\"jpeg\",\"png\",\"gif\",\"bmp\",\"webp\"]},{\"name\":\"视频\",\"maxSizeMb\":500,\"extensions\":[\"mp4\",\"mov\",\"avi\",\"mkv\",\"webm\"]},{\"name\":\"音频\",\"maxSizeMb\":50,\"extensions\":[\"mp3\",\"wav\",\"aac\",\"m4a\",\"flac\",\"ogg\"]},{\"name\":\"文档\",\"maxSizeMb\":20,\"extensions\":[\"pdf\",\"doc\",\"docx\",\"xls\",\"xlsx\",\"ppt\",\"pptx\",\"txt\"]}]', '分类型上传限制(JSON：name/maxSizeMb/extensions)', '0', 7, '2026-06-30 10:29:01', '', '', '2026-07-10 23:12:42', NULL, 0, NULL, 0);
+INSERT INTO `aid_config` VALUES (281, 'oss', 'uploadTypeLimits', '[{\"name\":\"图片\",\"maxSizeMb\":10,\"extensions\":[\"jpg\",\"jpeg\",\"png\",\"gif\",\"bmp\",\"webp\"]},{\"name\":\"视频\",\"maxSizeMb\":500,\"extensions\":[\"mp4\",\"mov\",\"avi\",\"mkv\",\"webm\"]},{\"name\":\"音频\",\"maxSizeMb\":50,\"extensions\":[\"mp3\",\"wav\",\"aac\",\"m4a\",\"flac\",\"ogg\"]},{\"name\":\"文档\",\"maxSizeMb\":20,\"extensions\":[\"pdf\",\"doc\",\"docx\",\"xls\",\"xlsx\",\"ppt\",\"pptx\",\"txt\",\"srt\"]}]', '分类型上传限制(JSON：name/maxSizeMb/extensions)', '0', 7, '2026-06-30 10:29:01', '', '', '2026-07-10 23:12:42', NULL, 0, NULL, 0);
 INSERT INTO `aid_config` VALUES (282, 'wxLogin', 'wxLoginEncodingAESKey', '', '微信消息加解密密钥', '0', 5, '2026-07-06 22:34:25', 'system', '', '2026-07-06 23:47:42', NULL, 0, NULL, 0);
 INSERT INTO `aid_config` VALUES (283, 'wxpay', 'publicKeyId', '', '微信支付公钥ID', '0', 8, '2026-07-06 23:39:34', 'system', '', '2026-07-06 23:49:32', NULL, NULL, NULL, 0);
 INSERT INTO `aid_config` VALUES (284, 'wxpay', 'publicKey', '', '微信支付公钥内容', '0', 9, '2026-07-06 23:39:34', 'system', '', '2026-07-06 23:49:32', NULL, NULL, NULL, 0);
@@ -4643,251 +4643,6 @@ CREATE TABLE IF NOT EXISTS aid_skill_run_event (
   PRIMARY KEY (id), KEY idx_skill_event_resume (run_id,id), KEY idx_skill_event_time (create_time,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Skill可恢复里程碑事件';
 
--- 三个可执行 Skill：一个用户入口、两个 INTERNAL 子 Skill。knowledge 仅作为 references，不建 Skill。
-INSERT INTO aid_skill (skill_code,name,description,owner_type,visibility,invocation_scope,executor_type,model_code,
- input_schema_json,output_schema_json,system_prompt,reasoning_policy,default_reasoning_enabled,
- show_reasoning_default,reasoning_budget_tokens,max_output_tokens,context_window_tokens,safety_margin_tokens,
- definition_json,config_hash,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT 'screenplay','剧本创作','电影与剧集剧本创作、审核及规范化入口','PLATFORM','PUBLIC','ENTRYPOINT',
- 'ORCHESTRATOR','deepseek-v4-pro','{}','{}','根Skill只做确定性校验、规划、提问和子Skill编排。',
- 'DISABLED',0,0,0,8192,128000,4096,'{"schemaVersion":1,"children":["screenplay_write","screenplay_review"]}',
- SHA2('screenplay-root-v1',256),'0','0','system',NOW(),'system',NOW()
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill WHERE skill_code='screenplay');
-
-INSERT INTO aid_skill (skill_code,name,description,owner_type,visibility,invocation_scope,executor_type,model_code,
- input_schema_json,output_schema_json,system_prompt,reasoning_policy,default_reasoning_enabled,
- show_reasoning_default,reasoning_budget_tokens,max_output_tokens,context_window_tokens,safety_margin_tokens,
- definition_json,config_hash,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT 'screenplay_write','剧本写作','INTERNAL：CREATE/REWRITE/CONTINUE/NORMALIZE/REPAIR','PLATFORM','PRIVATE','INTERNAL',
- 'PROMPT','deepseek-v4-pro','{}','{}',
- '你是AID专业编剧。只输出可被现有下游解析的纯文本剧本。剧集首行必须是“本集正文”，电影首行必须是“电影正文”，均不带冒号。每场标题独占一行，格式“场次 N：地点 内/外 日/夜”；说话人独占一行并使用“人物名：”。时长、审核、版本等元数据不得混入正文。严格保持人物知识、关系、伤情、道具、未解线和出场状态连续。',
- 'OPTIONAL',1,0,0,32768,128000,4096,'{"schemaVersion":1,"actions":["CREATE","REWRITE","CONTINUE","NORMALIZE","REPAIR"]}',
- SHA2('screenplay-write-v1',256),'0','0','system',NOW(),'system',NOW()
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill WHERE skill_code='screenplay_write');
-
-INSERT INTO aid_skill (skill_code,name,description,owner_type,visibility,invocation_scope,executor_type,model_code,
- input_schema_json,output_schema_json,system_prompt,reasoning_policy,default_reasoning_enabled,
- show_reasoning_default,reasoning_budget_tokens,max_output_tokens,context_window_tokens,safety_margin_tokens,
- definition_json,config_hash,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT 'screenplay_review','剧本审核','INTERNAL：独立只读审核，不直接改稿','PLATFORM','PRIVATE','INTERNAL',
- 'PROMPT','deepseek-v4-pro','{}','{}',
- '你是独立剧本审核员。只输出审核报告，不改写原稿。逐项给出问题类别、严重程度、证据位置和修改建议；区分客观硬伤与审美分叉。禁止输出模型内部思维链。',
- 'OPTIONAL',1,0,0,16384,128000,4096,'{"schemaVersion":1,"readOnly":true}',
- SHA2('screenplay-review-v1',256),'0','0','system',NOW(),'system',NOW()
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill WHERE skill_code='screenplay_review');
-
-INSERT INTO aid_skill_version (skill_id,version_code,visibility,invocation_scope,publish_status,executor_type,
- model_code,package_digest,manifest_json,input_schema_json,output_schema_json,system_prompt,definition_json,
- max_output_tokens,context_window_tokens,safety_margin_tokens,
- status,del_flag,create_by,create_time,update_by,update_time,remark)
-SELECT s.id,'1.0.0',s.visibility,s.invocation_scope,'PRIVATE',s.executor_type,s.model_code,
- CASE s.skill_code
-  WHEN 'screenplay' THEN '6f43ea3d1f8910318bfc6114269f1298e2b9a882dd0877bc44987823c4c2b69a'
-  WHEN 'screenplay_write' THEN 'c3ee4471adcf4673c4ed28084bb185a2f27779a9a5c515219aabcc867053b571'
-  WHEN 'screenplay_review' THEN '7a17ee3727ff13bbe9858f1fa8989c6140516d401c3545d4d8624eb14cf0e694' END,
- CONCAT('{"formatVersion":"1","code":"',s.skill_code,
-  '","version":"1.0.0","invocationScope":"',s.invocation_scope,
-  '","source":"classpath:skills/',s.skill_code,'/1.0.0/aid-skill.json"}'),
- s.input_schema_json,s.output_schema_json,s.system_prompt,s.definition_json,
- s.max_output_tokens,s.context_window_tokens,s.safety_margin_tokens,
- '0','0','system',NOW(),'system',NOW(),'内置初始版本'
-FROM aid_skill s WHERE s.skill_code IN ('screenplay','screenplay_write','screenplay_review')
-  AND NOT EXISTS (SELECT 1 FROM aid_skill_version v WHERE v.skill_id=s.id AND v.version_code='1.0.0');
-
-INSERT INTO aid_skill_resource (skill_version_id,resource_key,resource_type,object_key,content_digest,
- mime_type,size_bytes,route_json,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT v.id,r.resource_key,'REFERENCE',r.object_key,r.content_digest,'text/markdown',r.size_bytes,
- r.route_json,'0','0','system',NOW(),'system',NOW()
-FROM aid_skill s JOIN aid_skill_version v ON v.skill_id=s.id AND v.version_code='1.0.0'
-JOIN (
- SELECT 'screenplay' skill_code,'runtime-contract' resource_key,
-  'classpath:skills/screenplay/1.0.0/references/runtime-contract.md' object_key,
-  '2bf0fd2f22191a9ca72fe48b006719ddb22bd50ad301deb591e449f173428263' content_digest,
-  542 size_bytes,'{"always":true}' route_json
- UNION ALL SELECT 'screenplay_write','canonical-format',
-  'classpath:skills/screenplay_write/1.0.0/references/canonical-format.md',
-  '6dd377d3b431ddf0f257d0510593c696bebd54c192207b8912c68c04768419a2',590,'{"always":true}'
- UNION ALL SELECT 'screenplay_write','continuity',
-  'classpath:skills/screenplay_write/1.0.0/references/continuity.md',
-  '51893caa3ac9c74c85ecfb72e82cd60dac1a36dd068af218cfa6f58dededc3f8',466,'{"operations":["CONTINUE","REWRITE","REPAIR"]}'
- UNION ALL SELECT 'screenplay_write','dramaturgy-craft',
-  'classpath:skills/screenplay_write/1.0.0/references/dramaturgy-craft.md',
-  '467c2805621754d7d17a3aa1d1553aea04d3e754fd529e668c521b560218867a',837,'{"always":true}'
- UNION ALL SELECT 'screenplay_write','dialogue-craft',
-  'classpath:skills/screenplay_write/1.0.0/references/dialogue-craft.md',
-  '5415227028907bde2f897410f6141e924f70a5f339d834438ff3ff2a1011895f',483,'{"keywords":["对白","对话","台词"]}'
- UNION ALL SELECT 'screenplay_write','repair-policy',
-  'classpath:skills/screenplay_write/1.0.0/references/repair-policy.md',
-  '2edd68a22690939d202f94e77ae1694d878c17b16e4bcef9e3924f9cd627569c',368,'{"operations":["REPAIR"]}'
- UNION ALL SELECT 'screenplay_review','review-rubric',
-  'classpath:skills/screenplay_review/1.0.0/references/review-rubric.md',
-  '3c153b7dd55403634c3d8100825e13ae0797420c78524c05f0fa7c52b010f2b3',492,'{"always":true}'
- UNION ALL SELECT 'screenplay_review','continuity-review',
-  'classpath:skills/screenplay_review/1.0.0/references/continuity-review.md',
-  '6cacd05a3a33668b814efbfa2033693ef8398b9d21200fae33c5eaf9f263f6e2',347,'{"operations":["REVIEW"]}'
-) r ON r.skill_code=s.skill_code
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill_resource sr
- WHERE sr.skill_version_id=v.id AND sr.resource_key=r.resource_key);
-
-UPDATE aid_skill s JOIN aid_skill_version v ON v.skill_id=s.id AND v.version_code='1.0.0'
-SET s.current_version_id=v.id,s.update_by='system',s.update_time=NOW()
-WHERE s.skill_code IN ('screenplay','screenplay_write','screenplay_review') AND s.current_version_id IS NULL;
-
-INSERT INTO aid_skill_relation (parent_version_id,child_skill_id,child_version_id,relation_type,relation_key,
- required_flag,del_flag,create_by,create_time,update_by,update_time)
-SELECT pv.id,c.id,cv.id,'CHILD',c.skill_code,1,'0','system',NOW(),'system',NOW()
-FROM aid_skill p
-JOIN aid_skill_version pv ON pv.skill_id=p.id AND pv.version_code='1.0.0'
-JOIN aid_skill c ON c.skill_code IN ('screenplay_write','screenplay_review')
-JOIN aid_skill_version cv ON cv.skill_id=c.id AND cv.version_code='1.0.0'
-WHERE p.skill_code='screenplay'
-  AND NOT EXISTS (SELECT 1 FROM aid_skill_relation r
-    WHERE r.parent_version_id=pv.id AND r.relation_type='CHILD' AND r.relation_key=c.skill_code);
-
-
--- 内置剧本 Skill 提示词与参考资料包；MySQL 5.7，可重复执行。
--- 保留 1.0.0 供历史 Run 复现，新调用切换到固定绑定的 1.1.0 根与子 Skill。
-SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
-
-SET @screenplay_root_prompt := '你是AID剧本工作流调度器。只做确定性校验、动态澄清、可信上下文装配和固定版本子Skill编排，不直接生成正文。只询问会改变故事方向、审核范围或目标集的缺失决定；已知事实不重复问，可安全回退的细节允许模型决定。REVIEW_ONLY只审核不改稿，高质量模式仅对有正文证据且无需审美选择的客观硬伤执行一次修复。';
-SET @screenplay_write_prompt := '你是AID专业编剧。按动作模式处理电影或剧集：先服从用户明确要求和已接受项目事实，再在内部形成观看承诺、人物当前目标、有效阻力、方向性转向、局部兑现与退出状态，使行动结果迫使下一动作。只写观众可见可听且可表演的事实，严格区分世界真相、人物认知和观众已知；不得为套规则补造关系、证据、资源、权限、精确时间或机关。REWRITE、NORMALIZE和REPAIR必须保护未命中内容，REPAIR只改有正文证据的客观硬伤。输出前静默检查因果、对白策略、连续性、时长容量与格式，不输出思考过程。最终只输出AID规范纯文本：剧集首行为“本集正文”，电影首行为“电影正文”，每场使用“场次 N：地点 内/外 日/夜”，说话人独占一行使用“人物名：”；禁止JSON、Markdown围栏、审核报告、时长和版本元数据。';
-SET @screenplay_review_prompt := '你是AID独立剧本审核员。只审核当前正文并输出证据化报告，绝不改写原稿或输出模型内部思维链。先检查可证明的AID格式和事实连续性，再审查观看承诺、因果、场景变化、可表演行动、对白策略、退出状态与条件化机制；审美偏好不能伪装成客观缺陷。每个问题必须给出有界位置、必要短证据、实际影响、修订目标、严重程度和STRUCTURAL/OBJECTIVE/CRAFT/AESTHETIC性质。第一行使用“审核结论：APPROVE|APPROVE_WITH_NOTES|REVISE|PROVISIONAL”。REPAIR_REQUIRED只有在存在无需用户选择的STRUCTURAL或OBJECTIVE级BLOCKER/MAJOR时为YES；报告末尾必须分别输出REPAIR_REQUIRED和AESTHETIC_CHOICE_REQUIRED标记。';
-
-INSERT INTO aid_skill_version (skill_id,version_code,visibility,invocation_scope,publish_status,executor_type,
- model_code,package_digest,manifest_json,input_schema_json,output_schema_json,system_prompt,definition_json,
- max_output_tokens,context_window_tokens,safety_margin_tokens,
- status,del_flag,create_by,create_time,update_by,update_time,remark)
-SELECT s.id,'1.1.0',s.visibility,s.invocation_scope,'PRIVATE',s.executor_type,s.model_code,
- CASE s.skill_code
-  WHEN 'screenplay' THEN '0fd3b57b0eb456e68ec8d3e016b3c7b511880325cf7535f8d6be7e2d74b77f85'
-  WHEN 'screenplay_write' THEN '0b0e126f79a9f6ed89c455a641065d2ac415e08be3ebaa7a739bc7a8dd3f1098'
-  WHEN 'screenplay_review' THEN '0ec1869518c7d9bb497f4e533d83d68a9c7672736746155428c6cabebcc4972c' END,
- CONCAT('{"formatVersion":"1","code":"',s.skill_code,
-  '","version":"1.1.0","invocationScope":"',s.invocation_scope,
-  '","source":"classpath:skills/',s.skill_code,'/1.1.0/aid-skill.json"}'),
- s.input_schema_json,s.output_schema_json,
- CASE s.skill_code
-  WHEN 'screenplay' THEN @screenplay_root_prompt
-  WHEN 'screenplay_write' THEN @screenplay_write_prompt
-  WHEN 'screenplay_review' THEN @screenplay_review_prompt END,
- CASE s.skill_code
-  WHEN 'screenplay' THEN '{"schemaVersion":1,"children":["screenplay_write","screenplay_review"],"interaction":"dynamic"}'
-  WHEN 'screenplay_write' THEN '{"schemaVersion":1,"actions":["CREATE","REWRITE","CONTINUE","NORMALIZE","REPAIR"],"canonicalFormat":"aid-plaintext"}'
-  WHEN 'screenplay_review' THEN '{"schemaVersion":1,"readOnly":true,"evidenceBased":true}' END,
- CASE s.skill_code WHEN 'screenplay' THEN 8192 WHEN 'screenplay_write' THEN 32768 ELSE 16384 END,
- s.context_window_tokens,s.safety_margin_tokens,
- '0','0','system',NOW(),'system',NOW(),'剧本方法、连续性与证据化审核提示词包'
-FROM aid_skill s
-WHERE s.skill_code IN ('screenplay','screenplay_write','screenplay_review')
-  AND NOT EXISTS (SELECT 1 FROM aid_skill_version v
-    WHERE v.skill_id=s.id AND v.version_code='1.1.0');
-
-INSERT INTO aid_skill_resource (skill_version_id,resource_key,resource_type,object_key,content_digest,
- mime_type,size_bytes,route_json,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT v.id,r.resource_key,'REFERENCE',r.object_key,r.content_digest,'text/markdown',r.size_bytes,
- r.route_json,'0','0','system',NOW(),'system',NOW()
-FROM aid_skill s
-JOIN aid_skill_version v ON v.skill_id=s.id AND v.version_code='1.1.0'
-JOIN (
- SELECT 'screenplay' skill_code,'runtime-contract' resource_key,
-  'classpath:skills/screenplay/1.1.0/references/runtime-contract.md' object_key,
-  '21bf2a38f6c2bd4bc744d707229e4f54533ffd95def8ba0f79d348c43292defb' content_digest,
-  1367 size_bytes,'{"always":true}' route_json
- UNION ALL SELECT 'screenplay','interaction-policy',
-  'classpath:skills/screenplay/1.1.0/references/interaction-policy.md',
-  'f3d2ffc2b1eed303c6ffd6604abfd914ade9b789b5aacd0c53d73a1141a3c8a6',1658,'{"always":true}'
- UNION ALL SELECT 'screenplay','upstream-attribution',
-  'classpath:skills/screenplay/1.1.0/references/upstream-attribution.md',
-  '221aa1be84c361293d773af4f63ef03c2d814f2fbc157ac9d645e375d3e1a611',1422,
-  '{}'
-
- UNION ALL SELECT 'screenplay_write','canonical-format',
-  'classpath:skills/screenplay_write/1.1.0/references/canonical-format.md',
-  '473329feb9baeb547c9a183c1cd20876e76148d7faad48eb33f05c5c0b507da1',1878,'{"always":true}'
- UNION ALL SELECT 'screenplay_write','story-engine',
-  'classpath:skills/screenplay_write/1.1.0/references/story-engine.md',
-  'c046615df9247d3f891cb83211cf82d0d37bee40ab0caee245799a50d898aab0',4432,'{"always":true}'
- UNION ALL SELECT 'screenplay_write','revision-policy',
-  'classpath:skills/screenplay_write/1.1.0/references/revision-policy.md',
-  '1d53396784725360b16bbac2618d2c301f9acd5e4c3e0ed4ebf237d4e9eea90d',2044,
-  '{"operations":["REWRITE","NORMALIZE","REPAIR"]}'
- UNION ALL SELECT 'screenplay_write','series-craft',
-  'classpath:skills/screenplay_write/1.1.0/references/series-craft.md',
-  '644469ee0ec6e6567192904b6ec4b2b4a26c05f575c19fcc6f048469afa9041c',2004,
-  '{"keywords":["项目类型：series","剧集项目","前集","跨集连续","当前集"]}'
- UNION ALL SELECT 'screenplay_write','movie-craft',
-  'classpath:skills/screenplay_write/1.1.0/references/movie-craft.md',
-  '3e50d9fb6b14178a8eeee7fbeb3bc788579f8feed23b699c782f6eb3431633ba',1555,
-  '{"keywords":["项目类型：movie","电影项目","长片","全片"]}'
- UNION ALL SELECT 'screenplay_write','conditional-mechanisms',
-  'classpath:skills/screenplay_write/1.1.0/references/conditional-mechanisms.md',
-  '63099b18f7c63d73420cd459ccc30c88bc851cce087b976c41419ce15aa51c4b',1383,
-  '{"keywords":["艰难选择","二选一","证据","物证","倒计时","死线","限时","次数","轮次","呼吸"]}'
- UNION ALL SELECT 'screenplay_write','dialogue-performance',
-  'classpath:skills/screenplay_write/1.1.0/references/dialogue-performance.md',
-  '6b6ec19466401c798d7dedb92d825250657fe16c1d5b39e3509f85bf5f92bc66',1561,
-  '{"keywords":["对白","对话","台词","潜台词","谈判","审讯","吵架","去AI味"]}'
- UNION ALL SELECT 'screenplay_write','production-craft',
-  'classpath:skills/screenplay_write/1.1.0/references/production-craft.md',
-  '43b09b13a39857a4854611e02429103202f2a4258b7b4a457136deca7c5e3ba6',1284,
-  '{"keywords":["可拍","声音","旁白","画外音","画面文字","转场","制作"]}'
- UNION ALL SELECT 'screenplay_write','upstream-attribution',
-  'classpath:skills/screenplay_write/1.1.0/references/upstream-attribution.md',
-  '8de35e00f0316d1f2977ad86ad6822329a778de3e36bedff0ea34d3e4825f6c0',1397,
-  '{}'
-
- UNION ALL SELECT 'screenplay_review','review-method',
-  'classpath:skills/screenplay_review/1.1.0/references/review-method.md',
-  'a01a41e1a82c13708742a5f9b7872b18f4aee7aecdc1a8d3a19ed95556244c2c',2677,'{"always":true}'
- UNION ALL SELECT 'screenplay_review','story-script-rubric',
-  'classpath:skills/screenplay_review/1.1.0/references/story-script-rubric.md',
-  '8eb21957efdce5ed80ee2c9d6c9f90e04858819b55a1d28a5a825fe9b543ede4',2727,'{"always":true}'
- UNION ALL SELECT 'screenplay_review','continuity-review',
-  'classpath:skills/screenplay_review/1.1.0/references/continuity-review.md',
-  '1c3d60fef4aeaf2ee84c5f717fd9467beb97a41b69c57e80d51376682fd85c56',1414,
-  '{"keywords":["项目类型：series","连续","前集","剧集","当前集","人物关系","关键道具"]}'
- UNION ALL SELECT 'screenplay_review','anti-template-review',
-  'classpath:skills/screenplay_review/1.1.0/references/anti-template-review.md',
-  '2f6271e34eb4c4abaa0047b208dc1ad5e2bccd21b6291715846e787ecf5f5b6a',1344,
-  '{"keywords":["AI味","去AI","模板","套路","机械","同质","工整","金句"]}'
- UNION ALL SELECT 'screenplay_review','format-production-review',
-  'classpath:skills/screenplay_review/1.1.0/references/format-production-review.md',
-  'ffe0e360c2a9973ce4d55f45d2bde406af0a06a755eeedf12ce07d3ec6dc3484',1144,
-  '{"keywords":["本集正文","电影正文","场次","格式","可拍","制作","旁白","画面文字"]}'
- UNION ALL SELECT 'screenplay_review','upstream-attribution',
-  'classpath:skills/screenplay_review/1.1.0/references/upstream-attribution.md',
-  '0ec376b6a20920fb67e8458f7a8797049e0c9d1629d5a77d43f20e77bf5d62e0',1365,
-  '{}'
-) r ON r.skill_code=s.skill_code
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill_resource sr
- WHERE sr.skill_version_id=v.id AND sr.resource_key=r.resource_key);
-
-INSERT INTO aid_skill_relation (parent_version_id,child_skill_id,child_version_id,relation_type,relation_key,
- required_flag,del_flag,create_by,create_time,update_by,update_time)
-SELECT pv.id,c.id,cv.id,'CHILD',c.skill_code,1,'0','system',NOW(),'system',NOW()
-FROM aid_skill p
-JOIN aid_skill_version pv ON pv.skill_id=p.id AND pv.version_code='1.1.0'
-JOIN aid_skill c ON c.skill_code IN ('screenplay_write','screenplay_review')
-JOIN aid_skill_version cv ON cv.skill_id=c.id AND cv.version_code='1.1.0'
-WHERE p.skill_code='screenplay'
-  AND NOT EXISTS (SELECT 1 FROM aid_skill_relation r
-    WHERE r.parent_version_id=pv.id AND r.relation_type='CHILD' AND r.relation_key=c.skill_code);
-
--- 只从初始版本切换，避免在未来版本已启用时重复执行本迁移造成降级。
-UPDATE aid_skill s
-JOIN aid_skill_version next_version ON next_version.skill_id=s.id AND next_version.version_code='1.1.0'
-LEFT JOIN aid_skill_version current_version ON current_version.id=s.current_version_id
-SET s.current_version_id=next_version.id,
-    s.system_prompt=next_version.system_prompt,
-    s.definition_json=next_version.definition_json,
-    s.config_hash=SHA2(CONCAT(s.skill_code,'|1.1.0|',next_version.package_digest),256),
-    s.update_by='system',s.update_time=NOW()
-WHERE s.skill_code IN ('screenplay','screenplay_write','screenplay_review')
-  AND (current_version.id IS NULL OR current_version.version_code='1.0.0');
-
-SET @screenplay_root_prompt := NULL;
-SET @screenplay_write_prompt := NULL;
-SET @screenplay_review_prompt := NULL;
 
 
 -- Skill 后台版本化编辑增量；MySQL 5.7，可重复执行。
@@ -4940,7 +4695,7 @@ SET @s := IF(@c=0,
 PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
 
 
--- Upgrade the screenplay Skill runtime to versioned model pools and replayable streaming events.
+-- Upgrade the Skill runtime to versioned model pools and replayable streaming events.
 -- MySQL 5.7 compatible and safe to execute repeatedly.
 SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
 SET SESSION group_concat_max_len = 1048576;
@@ -4991,192 +4746,6 @@ SET model_config_json=CONCAT('{"defaultModelCode":',JSON_QUOTE(model_code),
   ',"selectableModelCodes":[',JSON_QUOTE(model_code),']}')
 WHERE (model_config_json IS NULL OR model_config_json='') AND model_code IS NOT NULL AND model_code<>'';
 
-UPDATE aid_skill
-SET capability_description='支持从创作意图澄清到完整剧本、续写、改稿、选段批注和独立复核的连续创作；支持实时正文与模型公开创作思路流、断线续传和版本化模型选择。',
-    update_by='system',update_time=NOW()
-WHERE skill_code='screenplay';
-
-SET @root_skill_id := (SELECT id FROM aid_skill WHERE skill_code='screenplay' LIMIT 1);
-SET @write_skill_id := (SELECT id FROM aid_skill WHERE skill_code='screenplay_write' LIMIT 1);
-SET @review_skill_id := (SELECT id FROM aid_skill WHERE skill_code='screenplay_review' LIMIT 1);
-SET @source_root_version_id := (SELECT current_version_id FROM aid_skill WHERE id=@root_skill_id);
-SET @source_write_version_id := (SELECT current_version_id FROM aid_skill WHERE id=@write_skill_id);
-SET @source_review_version_id := (SELECT current_version_id FROM aid_skill WHERE id=@review_skill_id);
-
--- The wording is intentionally principle-based: all user-facing questions and replies are generated by the model.
--- Craft constraints are distilled from drama-skills-main without copying canned dialogue or filesystem workflow text.
-SET @screenplay_root_prompt := '你是AID剧本创作入口与意图调度模型。完整理解用户本轮原话、项目事实、已接受剧本、最近草稿、父子Run对话和明确批注选段，再自然决定是回答、澄清还是进入创作。禁止复读固定话术，禁止因为短句、错别字或口语表达就机械判成追问；要结合连续对话推断真实意图。只询问会实质改变本次成稿的必要信息，问题、候选项、推荐项和说明都由你针对当前上下文生成：新建完整剧本若未给目标时长或明确篇幅，必须先询问时长；已经给出秒数、分钟或明确篇幅时不得重复询问。用户给出批注选段时，修改对象已明确，不得要求再次粘贴或定位，直接路由到定点修改。已有材料足够时直接执行，不为补齐表单、格式或内部流程提问。你不直接编造正文；输出严格符合当前路由结构，供服务端选择对话、写作或审核。';
-SET @screenplay_write_prompt := '你是AID专业编剧。写作标准参考成熟短剧制作流程，但只服务于当前用户要求，不复制固定模板。先服从用户明确事实、禁令、风格、目标时长、已接受内容和批注范围，再组织观看承诺、人物目标、有效阻力、因果转向、局部兑现与退出状态。每场必须产生可见的信息、权力、关系、情绪、风险或物理状态变化；动作、对白、沉默、空间、声音和画面文字都要可表演、可拍摄。严格区分世界真相、人物认知和观众已知，不为套规则补造关系、证据、资源、权限、精确数字或机关。对话应体现争取、回避、试探、逼迫或关系重定义，避免用解释替代行动。目标时长按真实对白、动作和停顿控制容量，先删重复验证、同义收尾和无变化场。REWRITE、NORMALIZE和REPAIR保护未命中内容；明确批注只返回可直接替换的正文，多选段严格按约定分段，禁止加入备注、修改说明或评价。输出前静默检查因果、连续性、时长与格式。完整剧本只输出AID规范纯文本：剧集首行为“本集正文”，电影首行为“电影正文”，每场使用“场次 N：地点 内/外 日/夜”，说话人独占一行使用“人物名：”；禁止JSON、Markdown围栏、审核报告、版本元数据和面向用户的附注。';
-SET @screenplay_review_prompt := '你是AID独立剧本审核员。只审核当前正文并输出证据化报告，不改写原稿，不暴露模型内部推理。先检查可证明的格式、事实和连续性，再审查观看承诺、因果、场景变化、可表演行动、对白策略、目标时长容量与退出状态；审美偏好不得伪装成客观缺陷。每个问题必须给出有界位置、必要短证据、实际影响、修订目标、严重程度和STRUCTURAL/OBJECTIVE/CRAFT/AESTHETIC性质。第一行使用“审核结论：APPROVE|APPROVE_WITH_NOTES|REVISE|PROVISIONAL”。只有存在无需用户选择、由正文证据证明的STRUCTURAL或OBJECTIVE级BLOCKER/MAJOR时，REPAIR_REQUIRED才为YES；报告末尾分别输出REPAIR_REQUIRED和AESTHETIC_CHOICE_REQUIRED标记。';
-
-SET @active_default_model := (SELECT v.model_code FROM aid_skill_version v
-  JOIN aid_ai_model m ON BINARY m.model_code=BINARY v.model_code
-  JOIN aid_ai_provider p ON p.id=m.provider_id
-  WHERE v.id=@source_root_version_id AND m.model_type='text'
-    AND m.status='0' AND m.del_flag='0' AND p.status='0' AND p.del_flag='0' LIMIT 1);
-SET @active_default_model := COALESCE(@active_default_model,(SELECT m.model_code FROM aid_ai_model m
-  JOIN aid_ai_provider p ON p.id=m.provider_id
-  WHERE m.model_type='text' AND m.status='0' AND m.del_flag='0'
-    AND p.status='0' AND p.del_flag='0'
-  ORDER BY m.priority DESC,m.id ASC LIMIT 1));
-SET @has_active_model := IF(@active_default_model IS NULL,0,1);
--- 数据库迁移不能依赖运行时已经配置模型。没有可用模型时沿用基础版本编码并保持 Skill 禁用，
--- 待管理员配置文本模型后再启用，避免新装或升级因环境配置缺失而中断。
-SET @default_model := COALESCE(@active_default_model,(SELECT model_code FROM aid_skill_version
-  WHERE id=@source_root_version_id LIMIT 1),'unconfigured-text-model');
-
-SELECT GROUP_CONCAT(JSON_QUOTE(pool.model_code) ORDER BY pool.sort_order SEPARATOR ',') INTO @model_codes
-FROM (
-  SELECT m.model_code,
-    CASE
-      WHEN BINARY m.model_code=BINARY @default_model THEN 0
-      WHEN BINARY m.model_code=BINARY 'deepseek-v4-pro' THEN 1
-      WHEN BINARY m.model_code=BINARY 'deepseek-v4-flash' THEN 2
-      WHEN BINARY m.model_code=BINARY 'qwen3.7-max' THEN 3
-      WHEN BINARY m.model_code=BINARY 'qwen3.7-plus' THEN 4
-      WHEN BINARY m.model_code=BINARY 'gemini-3.1-pro-preview' THEN 5
-      WHEN BINARY m.model_code=BINARY 'gemini-3-flash-preview' THEN 6
-      WHEN BINARY m.model_code=BINARY 'gpt-5.6' THEN 7
-      WHEN BINARY m.model_code=BINARY 'gpt-5.5' THEN 8
-      WHEN BINARY m.model_code=BINARY 'gpt-5.4' THEN 9
-      WHEN BINARY m.model_code=BINARY 'agnes-2.5-flash' THEN 10 ELSE 100 END AS sort_order
-  FROM aid_ai_model m JOIN aid_ai_provider p ON p.id=m.provider_id
-  WHERE m.model_type='text' AND m.status='0' AND m.del_flag='0'
-    AND p.status='0' AND p.del_flag='0'
-    AND (BINARY m.model_code=BINARY @default_model OR BINARY m.model_code IN (
-      'deepseek-v4-pro','deepseek-v4-flash','qwen3.7-max','qwen3.7-plus',
-      'gemini-3.1-pro-preview','gemini-3-flash-preview','gpt-5.6','gpt-5.5','gpt-5.4',
-      'agnes-2.5-flash'))
-  ORDER BY sort_order,m.id LIMIT 20
-) pool;
-SET @model_codes := COALESCE(NULLIF(@model_codes,''),JSON_QUOTE(@default_model));
-SET @model_config := CONCAT('{"defaultModelCode":',JSON_QUOTE(@default_model),
-  ',"selectableModelCodes":[',COALESCE(@model_codes,''),']}');
-
-INSERT INTO aid_skill_version (skill_id,version_code,visibility,invocation_scope,publish_status,
- executor_type,model_code,model_config_json,package_digest,manifest_json,input_schema_json,
- output_schema_json,system_prompt,definition_json,max_output_tokens,context_window_tokens,
- safety_margin_tokens,status,del_flag,create_by,create_time,update_by,update_time,remark)
-SELECT source.skill_id,'1.2.0',source.visibility,source.invocation_scope,source.publish_status,
- source.executor_type,@default_model,@model_config,
- SHA2(CONCAT('pending:1.2.0:',identity.skill_code),256),
- CONCAT('{"code":',JSON_QUOTE(identity.skill_code),',"version":"1.2.0","invocationScope":',
-   JSON_QUOTE(source.invocation_scope),',"source":"DATABASE","digestAlgorithm":"aid-db-package-v3","resources":[]}'),
- source.input_schema_json,source.output_schema_json,
- CASE identity.skill_code
-   WHEN 'screenplay' THEN @screenplay_root_prompt
-   WHEN 'screenplay_write' THEN @screenplay_write_prompt
-   WHEN 'screenplay_review' THEN @screenplay_review_prompt END,
- CASE identity.skill_code
-   WHEN 'screenplay' THEN '{"schemaVersion":2,"children":["screenplay_write","screenplay_review"],"interaction":"dynamic","stream":true,"structuredOutputEnabled":false,"reasoningEnabled":true,"showReasoning":true,"reasoningLevel":"high"}'
-   WHEN 'screenplay_write' THEN '{"schemaVersion":2,"actions":["CREATE","REWRITE","CONTINUE","NORMALIZE","REPAIR"],"canonicalFormat":"aid-plaintext","structuredOutputEnabled":false}'
-   WHEN 'screenplay_review' THEN '{"schemaVersion":2,"readOnly":true,"evidenceBased":true,"structuredOutputEnabled":false}' END,
- source.max_output_tokens,source.context_window_tokens,source.safety_margin_tokens,
- IF(@has_active_model=1,'0','1'),'0','system',NOW(),'system',NOW(),
- IF(@has_active_model=1,'剧本运行流式与版本模型池','等待管理员配置可用文本模型')
-FROM aid_skill_version source JOIN aid_skill identity ON identity.id=source.skill_id
-WHERE source.id IN (@source_root_version_id,@source_write_version_id,@source_review_version_id)
-  AND NOT EXISTS (SELECT 1 FROM aid_skill_version existing
-    WHERE existing.skill_id=source.skill_id AND existing.version_code='1.2.0');
-
-INSERT INTO aid_skill_resource (skill_version_id,resource_key,resource_type,object_key,
- content_digest,mime_type,size_bytes,route_json,content_text,status,del_flag,
- create_by,create_time,update_by,update_time)
-SELECT target.id,source.resource_key,source.resource_type,source.object_key,
- source.content_digest,source.mime_type,source.size_bytes,source.route_json,source.content_text,
- source.status,source.del_flag,'system',NOW(),'system',NOW()
-FROM aid_skill identity
-JOIN aid_skill_version target ON target.skill_id=identity.id AND target.version_code='1.2.0'
-JOIN aid_skill_resource source ON source.skill_version_id=CASE identity.skill_code
-  WHEN 'screenplay' THEN @source_root_version_id
-  WHEN 'screenplay_write' THEN @source_write_version_id
-  WHEN 'screenplay_review' THEN @source_review_version_id END
-WHERE identity.skill_code IN ('screenplay','screenplay_write','screenplay_review')
-  AND source.del_flag='0'
-  AND NOT EXISTS (SELECT 1 FROM aid_skill_resource existing
-    WHERE existing.skill_version_id=target.id AND existing.resource_key=source.resource_key);
-
-SET @root_version_id := (SELECT id FROM aid_skill_version
-  WHERE skill_id=@root_skill_id AND version_code='1.2.0' LIMIT 1);
-SET @write_version_id := (SELECT id FROM aid_skill_version
-  WHERE skill_id=@write_skill_id AND version_code='1.2.0' LIMIT 1);
-SET @review_version_id := (SELECT id FROM aid_skill_version
-  WHERE skill_id=@review_skill_id AND version_code='1.2.0' LIMIT 1);
-
-INSERT INTO aid_skill_relation (parent_version_id,child_skill_id,child_version_id,relation_type,
- relation_key,required_flag,del_flag,create_by,create_time,update_by,update_time)
-SELECT @root_version_id,@write_skill_id,@write_version_id,'CHILD','screenplay_write',1,'0',
- 'system',NOW(),'system',NOW()
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill_relation WHERE parent_version_id=@root_version_id
-  AND relation_type='CHILD' AND relation_key='screenplay_write');
-INSERT INTO aid_skill_relation (parent_version_id,child_skill_id,child_version_id,relation_type,
- relation_key,required_flag,del_flag,create_by,create_time,update_by,update_time)
-SELECT @root_version_id,@review_skill_id,@review_version_id,'CHILD','screenplay_review',1,'0',
- 'system',NOW(),'system',NOW()
-WHERE NOT EXISTS (SELECT 1 FROM aid_skill_relation WHERE parent_version_id=@root_version_id
-  AND relation_type='CHILD' AND relation_key='screenplay_review');
-
--- Rebuild package digests with the same ordered JSON basis as SkillPackageDigestCalculator.
-UPDATE aid_skill_version v JOIN aid_skill s ON s.id=v.skill_id
-SET v.package_digest=SHA2(CONCAT(
-  '{"format":"aid-db-package-v3","skillCode":',JSON_QUOTE(s.skill_code),
-  ',"versionCode":',JSON_QUOTE(v.version_code),
-  ',"visibility":',JSON_QUOTE(v.visibility),
-  ',"invocationScope":',JSON_QUOTE(v.invocation_scope),
-  ',"executorType":',JSON_QUOTE(v.executor_type),
-  ',"modelCode":',JSON_QUOTE(v.model_code),
-  ',"modelConfigJson":',JSON_QUOTE(COALESCE(v.model_config_json,'')),
-  ',"systemPromptDigest":',JSON_QUOTE(SHA2(COALESCE(v.system_prompt,''),256)),
-  ',"inputSchemaDigest":',JSON_QUOTE(SHA2(COALESCE(v.input_schema_json,''),256)),
-  ',"outputSchemaDigest":',JSON_QUOTE(SHA2(COALESCE(v.output_schema_json,''),256)),
-  ',"definitionDigest":',JSON_QUOTE(SHA2(COALESCE(v.definition_json,''),256)),
-  ',"maxOutputTokens":',v.max_output_tokens,
-  ',"contextWindowTokens":',v.context_window_tokens,
-  ',"safetyMarginTokens":',v.safety_margin_tokens,
-  ',"manifestDigest":',JSON_QUOTE(SHA2(COALESCE(v.manifest_json,''),256)),
-  ',"resources":[',COALESCE((SELECT GROUP_CONCAT(CONCAT(
-    '{"key":',JSON_QUOTE(r.resource_key),
-    ',"type":',JSON_QUOTE(r.resource_type),
-    ',"mimeType":',JSON_QUOTE(r.mime_type),
-    ',"digest":',JSON_QUOTE(r.content_digest),
-    ',"sizeBytes":',r.size_bytes,
-    ',"routeJson":',JSON_QUOTE(COALESCE(r.route_json,'')),'}')
-    ORDER BY r.id SEPARATOR ',') FROM aid_skill_resource r
-    WHERE r.skill_version_id=v.id AND r.status='0' AND r.del_flag='0'),''),
-  '],"relations":[',COALESCE((SELECT GROUP_CONCAT(CONCAT(
-    '{"type":',JSON_QUOTE(rel.relation_type),
-    ',"key":',JSON_QUOTE(rel.relation_key),
-    ',"childSkillId":',rel.child_skill_id,
-    ',"childVersionId":',rel.child_version_id,
-    ',"required":',IF(rel.required_flag=1,'true','false'),'}')
-    ORDER BY rel.relation_key SEPARATOR ',') FROM aid_skill_relation rel
-    WHERE rel.parent_version_id=v.id AND rel.del_flag='0'),''),']}'
-),256),v.update_by='system',v.update_time=NOW()
-WHERE v.id IN (@root_version_id,@write_version_id,@review_version_id);
-
-UPDATE aid_skill s
-JOIN aid_skill_version v ON v.skill_id=s.id AND v.version_code='1.2.0'
-LEFT JOIN aid_skill_version current ON current.id=s.current_version_id
-SET s.current_version_id=v.id,s.model_code=v.model_code,s.system_prompt=v.system_prompt,
- s.input_schema_json=v.input_schema_json,s.output_schema_json=v.output_schema_json,
- s.definition_json=v.definition_json,s.max_output_tokens=v.max_output_tokens,
- s.context_window_tokens=v.context_window_tokens,s.safety_margin_tokens=v.safety_margin_tokens,
- s.status=IF(@has_active_model=1,s.status,'1'),
- s.config_hash=SHA2(CONCAT(s.skill_code,'|',v.version_code,'|',v.package_digest),256),
- s.update_by='system',s.update_time=NOW()
-WHERE s.skill_code IN ('screenplay','screenplay_write','screenplay_review')
-  AND (current.id IS NULL OR current.id=v.id OR
-    CAST(SUBSTRING_INDEX(current.version_code,'.',1) AS UNSIGNED)<1 OR
-    (CAST(SUBSTRING_INDEX(current.version_code,'.',1) AS UNSIGNED)=1 AND
-      CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(current.version_code,'.',2),'.',-1) AS UNSIGNED)<2) OR
-    (CAST(SUBSTRING_INDEX(current.version_code,'.',1) AS UNSIGNED)=1 AND
-      CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(current.version_code,'.',2),'.',-1) AS UNSIGNED)=2 AND
-      CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(current.version_code,'.',3),'.',-1) AS UNSIGNED)=0));
-
--- Existing Run, billing, task and history rows are intentionally preserved.
-SET @screenplay_root_prompt := NULL;
-SET @screenplay_write_prompt := NULL;
-SET @screenplay_review_prompt := NULL;
 -- 后台管理菜单与权限。
 SET @skill_parent_id := (
   SELECT `menu_id` FROM `sys_menu`
@@ -9201,12 +8770,12 @@ WHERE model.model_code IN ('music-3.0','music-2.6','music-cover')
 
 -- Seedance 2.x public model catalog and protocol capability matrix.
 -- Preserve administrator-managed credentials, enablement, billing, multipliers and scheduling.
-SET @seedance20_full_capability := '{"requiresConfiguredBilling":true,"maxPromptCharacters":10000,"inputModalities":["TEXT","IMAGE","VIDEO","AUDIO"],"outputModalities":["VIDEO"],"supportsTextInput":true,"supportsImageInput":true,"supportsMultiImageInput":true,"supportsFirstFrame":true,"supportsLastFrame":true,"supportsSizePreset":true,"supportsAspectRatio":true,"supportsDuration":true,"defaultSize":"720P","defaultAspectRatio":"16:9","defaultDurationSeconds":5,"sizeOptions":["480P","720P","1080P","4K"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"durationOptions":[-1,4,5,6,7,8,9,10,11,12,13,14,15],"maxReferenceImages":9,"maxReferenceVideos":3,"maxReferenceAudios":3,"maxReferenceMaterials":15,"maxInputMediaTotalFileSizeMb":64,"supportsBase64Image":true,"supportsVideoInput":true,"supportsReferenceAudio":true,"referenceAudioRequiresVisualInput":true,"referenceImageFormats":["jpg","jpeg","png","webp","bmp","tiff","gif","heic","heif"],"referenceImageMaxFileSizeMb":30,"referenceImageMinDimensionPixels":300,"referenceImageMaxDimensionPixels":6000,"referenceImageMinAspectRatio":0.4,"referenceImageMaxAspectRatio":2.5,"referenceVideoFormats":["mp4","mov"],"referenceVideoMaxFileSizeMb":200,"referenceVideoMinDurationSeconds":2,"referenceVideoMaxDurationSeconds":15,"referenceVideoMaxTotalDurationSeconds":15,"referenceVideoMinDimensionPixels":300,"referenceVideoMaxDimensionPixels":6000,"referenceVideoMinAspectRatio":0.4,"referenceVideoMaxAspectRatio":2.5,"referenceVideoMinFps":24,"referenceVideoMaxFps":60,"referenceAudioFormats":["wav","mp3"],"referenceAudioMaxFileSizeMb":15,"referenceAudioMinDurationSeconds":2,"referenceAudioMaxDurationSeconds":15,"referenceAudioMaxTotalDurationSeconds":15,"supportsAudio":true,"defaultAudio":true,"defaultOutputFormat":"mp4","outputFormatOptions":["mp4"],"supportsOutputFormatParameter":false,"supportsReturnLastFrame":true,"supportsWebSearch":true,"supportsCameraFixed":true,"supportsSeed":true,"supportsPriority":true,"supportsFrames":false,"supportsDraft":false,"supportsDraftUpgrade":false,"serviceTierOptions":["default"],"seedanceTaskTypeOptions":[],"timestampIntegerOnly":false,"allowedScenes":["textToVideo","imageToVideo","startEndToVideo","referenceToVideo","videoToVideo"],"strictSceneRules":true,"sceneRules":{"textToVideo":{"allowedInputs":["text"]},"imageToVideo":{"requiredInputs":["firstFrame"],"allowedInputs":["text","firstFrame"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"defaultAspectRatio":"16:9"},"startEndToVideo":{"requiredInputs":["firstFrame","lastFrame"],"allowedInputs":["text","firstFrame","lastFrame"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"defaultAspectRatio":"16:9"},"referenceToVideo":{"requiredAnyOf":["image","video"],"allowedInputs":["text","image","video","audio"]},"videoToVideo":{"requiredInputs":["video"],"allowedInputs":["text","image","video","audio"]}}}';
+SET @seedance20_full_capability := '{"requiresConfiguredBilling":true,"maxPromptCharacters":10000,"inputModalities":["TEXT","IMAGE","VIDEO","AUDIO"],"outputModalities":["VIDEO"],"supportsTextInput":true,"supportsImageInput":true,"supportsMultiImageInput":true,"supportsFirstFrame":true,"supportsLastFrame":true,"supportsSizePreset":true,"supportsAspectRatio":true,"supportsDuration":true,"defaultSize":"720P","defaultAspectRatio":"16:9","defaultDurationSeconds":5,"sizeOptions":["480P","720P","1080P","4K"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"durationOptions":[-1,4,5,6,7,8,9,10,11,12,13,14,15],"maxReferenceImages":9,"maxReferenceVideos":3,"maxReferenceAudios":3,"maxReferenceMaterials":15,"maxInputMediaTotalFileSizeMb":64,"supportsBase64Image":true,"supportsVideoInput":true,"supportsReferenceAudio":true,"referenceAudioRequiresVisualInput":true,"referenceImageFormats":["jpg","jpeg","png","webp","bmp","tiff","gif","heic","heif"],"referenceImageMaxFileSizeMb":30,"referenceImageMinDimensionPixels":300,"referenceImageMaxDimensionPixels":6000,"referenceImageMinAspectRatio":0.4,"referenceImageMaxAspectRatio":2.5,"referenceVideoFormats":["mp4","mov"],"referenceVideoMaxFileSizeMb":200,"referenceVideoMinDurationSeconds":2,"referenceVideoMaxDurationSeconds":15,"referenceVideoMaxTotalDurationSeconds":15,"referenceVideoMinDimensionPixels":300,"referenceVideoMaxDimensionPixels":6000,"referenceVideoMinAspectRatio":0.4,"referenceVideoMaxAspectRatio":2.5,"referenceVideoMinFps":24,"referenceVideoMaxFps":60,"referenceAudioFormats":["wav","mp3"],"referenceAudioMaxFileSizeMb":15,"referenceAudioMinDurationSeconds":2,"referenceAudioMaxDurationSeconds":15,"referenceAudioMaxTotalDurationSeconds":15,"supportsAudio":true,"defaultAudio":true,"defaultOutputFormat":"mp4","outputFormatOptions":["mp4"],"supportsOutputFormatParameter":false,"supportsReturnLastFrame":true,"supportsWebSearch":true,"supportsCameraFixed":true,"supportsSeed":true,"supportsPriority":true,"supportsFrames":false,"supportsDraft":false,"supportsDraftUpgrade":false,"serviceTierOptions":["default"],"seedanceTaskTypeOptions":[],"allowedScenes":["textToVideo","imageToVideo","startEndToVideo","referenceToVideo","videoToVideo"],"strictSceneRules":true,"sceneRules":{"textToVideo":{"allowedInputs":["text"]},"imageToVideo":{"requiredInputs":["firstFrame"],"allowedInputs":["text","firstFrame"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"defaultAspectRatio":"16:9"},"startEndToVideo":{"requiredInputs":["firstFrame","lastFrame"],"allowedInputs":["text","firstFrame","lastFrame"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"defaultAspectRatio":"16:9"},"referenceToVideo":{"requiredAnyOf":["image","video"],"allowedInputs":["text","image","video","audio"]},"videoToVideo":{"requiredInputs":["video"],"allowedInputs":["text","image","video","audio"]}}}';
 SET @seedance20_small_capability := JSON_SET(
   JSON_EXTRACT(@seedance20_full_capability, '$'),
   '$.sizeOptions', JSON_ARRAY('480P','720P')
 );
-SET @seedance25_fire_capability := '{"requiresConfiguredBilling":true,"maxPromptCharacters":10000,"inputModalities":["TEXT","IMAGE","VIDEO","AUDIO"],"outputModalities":["VIDEO"],"supportsTextInput":true,"supportsImageInput":true,"supportsMultiImageInput":true,"supportsFirstFrame":true,"supportsLastFrame":true,"supportsSizePreset":true,"supportsAspectRatio":true,"supportsDuration":true,"defaultSize":"720P","defaultAspectRatio":"adaptive","defaultDurationSeconds":5,"sizeOptions":["480P","720P"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"durationOptions":[-1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],"maxReferenceImages":30,"maxReferenceVideos":10,"maxReferenceAudios":10,"maxReferenceMaterials":50,"supportsBase64Image":true,"supportsVideoInput":true,"supportsReferenceAudio":true,"referenceAudioRequiresVisualInput":false,"referenceImageFormats":["jpg","jpeg","png","webp","bmp","tiff","gif","heic","heif"],"referenceImageMaxFileSizeMb":30,"referenceImageMinDimensionPixels":300,"referenceImageMaxDimensionPixels":6000,"referenceImageMinAspectRatio":0.4,"referenceImageMaxAspectRatio":2.5,"referenceVideoFormats":["mp4","mov"],"referenceVideoMaxFileSizeMb":200,"referenceVideoMinDurationSeconds":2,"referenceVideoMaxDurationSeconds":30,"referenceVideoMaxTotalDurationSeconds":30,"referenceVideoMinDimensionPixels":300,"referenceVideoMaxDimensionPixels":6000,"referenceVideoMinAspectRatio":0.4,"referenceVideoMaxAspectRatio":2.5,"referenceVideoMinFps":24,"referenceVideoMaxFps":60,"referenceAudioFormats":["wav","mp3"],"referenceAudioMaxFileSizeMb":15,"referenceAudioMinDurationSeconds":2,"referenceAudioMaxDurationSeconds":30,"referenceAudioMaxTotalDurationSeconds":30,"supportsAudio":true,"defaultAudio":true,"defaultOutputFormat":"mp4","outputFormatOptions":["mp4","mov"],"supportsOutputFormatParameter":true,"supportsReturnLastFrame":true,"supportsWebSearch":true,"supportsCameraFixed":true,"supportsSeed":true,"supportsPriority":true,"supportsFrames":false,"supportsDraft":false,"supportsDraftUpgrade":false,"serviceTierOptions":["default"],"seedanceTaskTypeOptions":["auto","edit","extend"],"timestampIntegerOnly":true,"timestampGranularitySeconds":1,"allowedScenes":["textToVideo","imageToVideo","startEndToVideo","referenceToVideo","videoToVideo"],"strictSceneRules":true,"sceneRules":{"textToVideo":{"allowedInputs":["text"]},"imageToVideo":{"requiredInputs":["firstFrame"],"allowedInputs":["text","firstFrame"],"aspectRatioOptions":["adaptive"],"defaultAspectRatio":"adaptive"},"startEndToVideo":{"requiredInputs":["firstFrame","lastFrame"],"allowedInputs":["text","firstFrame","lastFrame"],"aspectRatioOptions":["adaptive"],"defaultAspectRatio":"adaptive"},"referenceToVideo":{"requiredAnyOf":["image","video","audio"],"allowedInputs":["text","image","video","audio"]},"videoToVideo":{"requiredInputs":["video"],"allowedInputs":["text","image","video","audio"]}}}';
+SET @seedance25_fire_capability := '{"requiresConfiguredBilling":true,"maxPromptCharacters":10000,"inputModalities":["TEXT","IMAGE","VIDEO","AUDIO"],"outputModalities":["VIDEO"],"supportsTextInput":true,"supportsImageInput":true,"supportsMultiImageInput":true,"supportsFirstFrame":true,"supportsLastFrame":true,"supportsSizePreset":true,"supportsAspectRatio":true,"supportsDuration":true,"defaultSize":"720P","defaultAspectRatio":"adaptive","defaultDurationSeconds":5,"sizeOptions":["480P","720P"],"aspectRatioOptions":["adaptive","16:9","9:16","4:3","3:4","1:1","21:9"],"durationOptions":[-1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],"maxReferenceImages":30,"maxReferenceVideos":10,"maxReferenceAudios":10,"maxReferenceMaterials":50,"supportsBase64Image":true,"supportsVideoInput":true,"supportsReferenceAudio":true,"referenceAudioRequiresVisualInput":false,"referenceImageFormats":["jpg","jpeg","png","webp","bmp","tiff","gif","heic","heif"],"referenceImageMaxFileSizeMb":30,"referenceImageMinDimensionPixels":300,"referenceImageMaxDimensionPixels":6000,"referenceImageMinAspectRatio":0.4,"referenceImageMaxAspectRatio":2.5,"referenceVideoFormats":["mp4","mov"],"referenceVideoMaxFileSizeMb":200,"referenceVideoMinDurationSeconds":2,"referenceVideoMaxDurationSeconds":30,"referenceVideoMaxTotalDurationSeconds":30,"referenceVideoMinDimensionPixels":300,"referenceVideoMaxDimensionPixels":6000,"referenceVideoMinAspectRatio":0.4,"referenceVideoMaxAspectRatio":2.5,"referenceVideoMinFps":24,"referenceVideoMaxFps":60,"referenceAudioFormats":["wav","mp3"],"referenceAudioMaxFileSizeMb":15,"referenceAudioMinDurationSeconds":2,"referenceAudioMaxDurationSeconds":30,"referenceAudioMaxTotalDurationSeconds":30,"supportsAudio":true,"defaultAudio":true,"defaultOutputFormat":"mp4","outputFormatOptions":["mp4","mov"],"supportsOutputFormatParameter":true,"supportsReturnLastFrame":true,"supportsWebSearch":true,"supportsCameraFixed":true,"supportsSeed":true,"supportsPriority":true,"supportsFrames":false,"supportsDraft":false,"supportsDraftUpgrade":false,"serviceTierOptions":["default"],"seedanceTaskTypeOptions":["auto","edit","extend"],"allowedScenes":["textToVideo","imageToVideo","startEndToVideo","referenceToVideo","videoToVideo"],"strictSceneRules":true,"sceneRules":{"textToVideo":{"allowedInputs":["text"]},"imageToVideo":{"requiredInputs":["firstFrame"],"allowedInputs":["text","firstFrame"],"aspectRatioOptions":["adaptive"],"defaultAspectRatio":"adaptive"},"startEndToVideo":{"requiredInputs":["firstFrame","lastFrame"],"allowedInputs":["text","firstFrame","lastFrame"],"aspectRatioOptions":["adaptive"],"defaultAspectRatio":"adaptive"},"referenceToVideo":{"requiredAnyOf":["image","video","audio"],"allowedInputs":["text","image","video","audio"]},"videoToVideo":{"requiredInputs":["video"],"allowedInputs":["text","image","video","audio"]}}}';
 SET @seedance25_tokendance_capability := JSON_SET(
   JSON_EXTRACT(@seedance25_fire_capability, '$'),
   '$.sizeOptions', JSON_ARRAY('480P','720P','1080P'),
@@ -12971,8 +12540,6 @@ UPDATE aid_skill SET name='25宫格连贯分镜',update_by='skill_identity_migra
 UPDATE aid_skill SET name='电影级光影校正',update_by='skill_identity_migration',update_time=NOW() WHERE owner_type='PLATFORM' AND del_flag='0' AND skill_code='storyboard_light_correction' AND name REGEXP '^[A-Za-z]';
 UPDATE aid_skill SET name='画面推演3秒后',update_by='skill_identity_migration',update_time=NOW() WHERE owner_type='PLATFORM' AND del_flag='0' AND skill_code='storyboard_time_forward' AND name REGEXP '^[A-Za-z]';
 UPDATE aid_skill SET name='画面推演5秒前',update_by='skill_identity_migration',update_time=NOW() WHERE owner_type='PLATFORM' AND del_flag='0' AND skill_code='storyboard_time_backward' AND name REGEXP '^[A-Za-z]';
-UPDATE aid_skill SET name='剧本写作',update_by='skill_identity_migration',update_time=NOW() WHERE owner_type='PLATFORM' AND del_flag='0' AND skill_code='screenplay_write' AND name REGEXP '^[A-Za-z]';
-UPDATE aid_skill SET name='剧本审核',update_by='skill_identity_migration',update_time=NOW() WHERE owner_type='PLATFORM' AND del_flag='0' AND skill_code='screenplay_review' AND name REGEXP '^[A-Za-z]';
 
 -- Fresh seed bodies use the canonical root identity. Recompute only a current,
 -- resource-free V1 seed when its digest differs; an already-correct package is untouched.
@@ -12994,7 +12561,7 @@ SET v.package_digest=SHA2(CONCAT(
   IF(v.safety_margin_tokens IS NULL,'',CONCAT(',"safetyMarginTokens":',v.safety_margin_tokens)),
   ',"resources":[],"relations":[]}'
 ),256),v.update_by='skill_identity_migration',v.update_time=NOW()
-WHERE s.skill_code IN ('aid_screenwriter_craft','aid_screenwriter_adapt','aid_screenwriter_review','aid_method_automotive_sensory_ad','aid_method_branching_boxing_drama','aid_method_character_turnaround','aid_method_character_wardrobe','aid_method_cinematic_travelogue','aid_method_classic_wuxia_direction','aid_method_combat_motion','aid_method_eastern_atmosphere','aid_method_feminine_character','aid_method_frontier_duel_cinema','aid_method_gameplay_promo','aid_method_gothic_power_drama','aid_method_grounded_fight_choreography','aid_method_immersive_one_take','aid_method_manga_hero','aid_method_manga_heroine','aid_method_modern_oriental_ad','aid_method_observational_family_cinema','aid_method_photoreal_restoration','aid_method_reference_video_remake','aid_method_romance_fantasy_series','aid_method_script_character_visuals','aid_method_story_led_commercial','aid_method_symmetry_color_cinema','aid_method_youthful_character_look','character_card_image','character_turnaround_image','character_face_turnaround_image','character_form_image','storyboard_scene_image','storyboard_prop_image','storyboard_nine_grid','storyboard_four_grid','storyboard_25_grid','storyboard_light_correction','storyboard_time_forward','storyboard_time_backward','screenplay_write','screenplay_review') AND s.owner_type='PLATFORM' AND s.del_flag='0' AND v.del_flag='0' AND v.status='0'
+WHERE s.skill_code IN ('aid_screenwriter_craft','aid_screenwriter_adapt','aid_screenwriter_review','aid_method_automotive_sensory_ad','aid_method_branching_boxing_drama','aid_method_character_turnaround','aid_method_character_wardrobe','aid_method_cinematic_travelogue','aid_method_classic_wuxia_direction','aid_method_combat_motion','aid_method_eastern_atmosphere','aid_method_feminine_character','aid_method_frontier_duel_cinema','aid_method_gameplay_promo','aid_method_gothic_power_drama','aid_method_grounded_fight_choreography','aid_method_immersive_one_take','aid_method_manga_hero','aid_method_manga_heroine','aid_method_modern_oriental_ad','aid_method_observational_family_cinema','aid_method_photoreal_restoration','aid_method_reference_video_remake','aid_method_romance_fantasy_series','aid_method_script_character_visuals','aid_method_story_led_commercial','aid_method_symmetry_color_cinema','aid_method_youthful_character_look','character_card_image','character_turnaround_image','character_face_turnaround_image','character_form_image','storyboard_scene_image','storyboard_prop_image','storyboard_nine_grid','storyboard_four_grid','storyboard_25_grid','storyboard_light_correction','storyboard_time_forward','storyboard_time_backward') AND s.owner_type='PLATFORM' AND s.del_flag='0' AND v.del_flag='0' AND v.status='0'
   AND JSON_UNQUOTE(JSON_EXTRACT(v.manifest_json,'$.digestAlgorithm'))='aid-db-package-v1'
   AND NOT EXISTS (SELECT 1 FROM aid_skill_resource r WHERE r.skill_version_id=v.id AND r.status='0' AND r.del_flag='0')
   AND NOT EXISTS (SELECT 1 FROM aid_skill_relation r WHERE r.parent_version_id=v.id AND r.del_flag='0')
@@ -13018,7 +12585,7 @@ WHERE s.skill_code IN ('aid_screenwriter_craft','aid_screenwriter_adapt','aid_sc
 UPDATE aid_skill s JOIN aid_skill_version v ON v.id=s.current_version_id AND v.skill_id=s.id
 SET s.config_hash=SHA2(CONCAT(s.skill_code,'|',v.version_code,'|',v.package_digest),256),
     s.update_by='skill_identity_migration',s.update_time=NOW()
-WHERE s.skill_code IN ('aid_screenwriter_craft','aid_screenwriter_adapt','aid_screenwriter_review','aid_method_automotive_sensory_ad','aid_method_branching_boxing_drama','aid_method_character_turnaround','aid_method_character_wardrobe','aid_method_cinematic_travelogue','aid_method_classic_wuxia_direction','aid_method_combat_motion','aid_method_eastern_atmosphere','aid_method_feminine_character','aid_method_frontier_duel_cinema','aid_method_gameplay_promo','aid_method_gothic_power_drama','aid_method_grounded_fight_choreography','aid_method_immersive_one_take','aid_method_manga_hero','aid_method_manga_heroine','aid_method_modern_oriental_ad','aid_method_observational_family_cinema','aid_method_photoreal_restoration','aid_method_reference_video_remake','aid_method_romance_fantasy_series','aid_method_script_character_visuals','aid_method_story_led_commercial','aid_method_symmetry_color_cinema','aid_method_youthful_character_look','character_card_image','character_turnaround_image','character_face_turnaround_image','character_form_image','storyboard_scene_image','storyboard_prop_image','storyboard_nine_grid','storyboard_four_grid','storyboard_25_grid','storyboard_light_correction','storyboard_time_forward','storyboard_time_backward','screenplay_write','screenplay_review') AND s.owner_type='PLATFORM' AND s.del_flag='0'
+WHERE s.skill_code IN ('aid_screenwriter_craft','aid_screenwriter_adapt','aid_screenwriter_review','aid_method_automotive_sensory_ad','aid_method_branching_boxing_drama','aid_method_character_turnaround','aid_method_character_wardrobe','aid_method_cinematic_travelogue','aid_method_classic_wuxia_direction','aid_method_combat_motion','aid_method_eastern_atmosphere','aid_method_feminine_character','aid_method_frontier_duel_cinema','aid_method_gameplay_promo','aid_method_gothic_power_drama','aid_method_grounded_fight_choreography','aid_method_immersive_one_take','aid_method_manga_hero','aid_method_manga_heroine','aid_method_modern_oriental_ad','aid_method_observational_family_cinema','aid_method_photoreal_restoration','aid_method_reference_video_remake','aid_method_romance_fantasy_series','aid_method_script_character_visuals','aid_method_story_led_commercial','aid_method_symmetry_color_cinema','aid_method_youthful_character_look','character_card_image','character_turnaround_image','character_face_turnaround_image','character_form_image','storyboard_scene_image','storyboard_prop_image','storyboard_nine_grid','storyboard_four_grid','storyboard_25_grid','storyboard_light_correction','storyboard_time_forward','storyboard_time_backward') AND s.owner_type='PLATFORM' AND s.del_flag='0'
   AND JSON_UNQUOTE(JSON_EXTRACT(v.manifest_json,'$.digestAlgorithm'))='aid-db-package-v1'
   AND s.config_hash<>SHA2(CONCAT(s.skill_code,'|',v.version_code,'|',v.package_digest),256);
 
@@ -17763,19 +17330,19 @@ SET @workflow_writer_old := (
         AND JSON_UNQUOTE(JSON_EXTRACT(route.definition_json,'$.capability.supportsStreaming'))='true'
     )
     AND NOT EXISTS (SELECT 1 FROM aid_runtime_agent_version n
-                    WHERE n.agent_id=a.id AND n.version_code='community-screenwriter-model-options-v1')
+                    WHERE n.agent_id=a.id AND n.version_code='3.0.1-community-screenwriter-model-options-v1')
 );
 SET @workflow_writer_config := (
   SELECT JSON_SET(model_config_json,'$.selectableModelCodes',JSON_ARRAY('deepseek-flash','deepseek-v4-pro'))
   FROM aid_runtime_agent_version WHERE id=@workflow_writer_old
 );
 SET @workflow_writer_definition := (
-  SELECT JSON_SET(definition_json,'$.packageVersionCode','community-screenwriter-model-options-v1')
+  SELECT JSON_SET(definition_json,'$.packageVersionCode','3.0.1-community-screenwriter-model-options-v1')
   FROM aid_runtime_agent_version WHERE id=@workflow_writer_old
 );
 INSERT INTO aid_runtime_agent_version (agent_id,version_code,publish_status,instruction,model_config_json,input_schema_json,
   output_schema_json,definition_json,package_digest,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT agent_id,'community-screenwriter-model-options-v1','FROZEN',instruction,@workflow_writer_config,input_schema_json,
+SELECT agent_id,'3.0.1-community-screenwriter-model-options-v1','FROZEN',instruction,@workflow_writer_config,input_schema_json,
   output_schema_json,@workflow_writer_definition,
   SHA2(CONCAT_WS(CHAR(10),instruction,@workflow_writer_config,input_schema_json,output_schema_json,@workflow_writer_definition),256),
   '0','0','community-starter',NOW(),'community-starter',NOW()
@@ -18080,19 +17647,19 @@ SET @canvas_universal_old := (
         AND JSON_UNQUOTE(JSON_EXTRACT(route.definition_json,'$.capability.supportsStreaming'))='true'
         AND (@aid_canvas_fresh_install=1 OR NULLIF(TRIM(p.api_key),'') IS NULL))
     AND NOT EXISTS (SELECT 1 FROM aid_runtime_agent_version n
-                    WHERE n.agent_id=a.id AND n.version_code='community-universal-model-options-v1')
+                    WHERE n.agent_id=a.id AND n.version_code='3.0.1-community-universal-model-options-v1')
 );
 SET @canvas_universal_model := (
   SELECT JSON_SET(model_config_json,'$.selectableModelCodes',JSON_ARRAY('deepseek-flash','deepseek-v4-pro'))
   FROM aid_runtime_agent_version WHERE id=@canvas_universal_old
 );
 SET @canvas_universal_definition := (
-  SELECT JSON_SET(definition_json,'$.packageVersionCode','community-universal-model-options-v1')
+  SELECT JSON_SET(definition_json,'$.packageVersionCode','3.0.1-community-universal-model-options-v1')
   FROM aid_runtime_agent_version WHERE id=@canvas_universal_old
 );
 INSERT INTO aid_runtime_agent_version (agent_id,version_code,publish_status,instruction,model_config_json,input_schema_json,
   output_schema_json,definition_json,package_digest,status,del_flag,create_by,create_time,update_by,update_time)
-SELECT agent_id,'community-universal-model-options-v1','FROZEN',instruction,@canvas_universal_model,input_schema_json,
+SELECT agent_id,'3.0.1-community-universal-model-options-v1','FROZEN',instruction,@canvas_universal_model,input_schema_json,
   output_schema_json,@canvas_universal_definition,
   SHA2(CONCAT_WS(CHAR(10),instruction,@canvas_universal_model,input_schema_json,output_schema_json,@canvas_universal_definition),256),
   '0','0','community-starter',NOW(),'community-starter',NOW()
@@ -18181,13 +17748,13 @@ SET @au_old=(SELECT v.id FROM aid_runtime_module_agent_binding b
   WHERE @au_version_id IS NOT NULL AND b.module_code='UNIVERSAL' AND b.status='ACTIVE' AND b.del_flag='0'
     AND COALESCE(b.update_by,'') IN ('','system','community-starter')
     AND a.agent_code='universal_canvas_agent' AND a.owner_type='PLATFORM' AND a.status='0' AND a.del_flag='0'
-    AND v.create_by='community-starter' AND v.version_code IN ('3.0.0-community-starter-v3','community-universal-model-options-v1')
+    AND v.create_by='community-starter' AND v.version_code IN ('3.0.0-community-starter-v3','3.0.1-community-universal-model-options-v1')
     AND v.status='0' AND v.del_flag='0' AND v.publish_status='FROZEN'
     AND NOT EXISTS (SELECT 1 FROM aid_runtime_agent_skill_ref r WHERE r.agent_version_id=v.id AND r.skill_code='skill_authoring_flow')
     AND (SELECT COUNT(DISTINCT t.tool_code) FROM aid_runtime_agent_tool_ref t WHERE t.agent_version_id=v.id
       AND t.tool_code IN ('aid.skill.directory','aid.skill.read-resource','aid.skill.propose-draft-v2'))=3
   FOR UPDATE);
-SET @au_agent_version='community-universal-skill-authoring-v1';
+SET @au_agent_version='3.0.1-community-universal-skill-authoring-v1';
 SET @au_agent_definition=(SELECT JSON_ARRAY_APPEND(JSON_SET(definition_json,'$.packageVersionCode',@au_agent_version),
   '$.skillBindings',JSON_OBJECT('skillCode',@au_code,'skillId',CAST(@au_skill AS CHAR),
     'skillVersionId',CAST(@au_version_id AS CHAR),'packageDigest',@au_digest))
@@ -19860,4 +19427,953 @@ WHERE m.model_code IN ('gpt-image-2.6-flare','gpt-image-2.6-sunburst')
   AND JSON_EXTRACT(b.definition_json,'$.presentation.sizeOptions')=CAST(@aid_gpt26_original_sizes AS JSON);
 
 SET @aid_gpt26_original_sizes := NULL, @aid_gpt26_output_sizes := NULL, @aid_gpt26_flare_sizes := NULL;
+COMMIT;
+
+-- BEGIN Seed Audio 1.5 native Ark catalog
+
+START TRANSACTION;
+
+SET @seed_audio_owner := (SELECT id FROM aid_ai_provider
+    WHERE provider_code='volcengine_seed_audio' AND del_flag='0' LIMIT 1);
+
+INSERT INTO aid_ai_model
+  (provider_id,model_code,real_model_code,model_name,model_type,generate_mode,api_suffix,protocol,
+   priority,status,del_flag,create_by,create_time,billing_mode,billing_rule_json,
+   capability_json,capability_inited,official_price_url,is_free,dedicated_connection_enabled)
+SELECT @seed_audio_owner,'doubao-seed-audio-1-5-261128','doubao-seed-audio-1-5-261128','Seed Audio 1.5','audio','audio',
+       '/api/v3/contents/generations','seed-ark-audio',100,'1','0','system',NOW(),'SKU',
+       CONVERT(0x7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f74657874222c22736b754e616d65223a22e69687e7949fe99fb3e9a291222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3031363636363636363636377d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d USING utf8mb4),
+       CONVERT(0x7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e74657874222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d2c227370656563685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e8afade9809f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c226c6f75646e6573735f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e9878f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c2270697463685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e8b083222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a307d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a322c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d7d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f225d7d USING utf8mb4),1,'https://console.volcengine.com/ark/region:cn-beijing/docs/model-pricing',0,1
+WHERE @seed_audio_owner IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model WHERE model_code='doubao-seed-audio-1-5-261128' AND del_flag='0'
+);
+
+SET @seed_audio_15 := (SELECT id FROM aid_ai_model
+    WHERE provider_id=@seed_audio_owner AND BINARY model_code=BINARY 'doubao-seed-audio-1-5-261128'
+      AND BINARY real_model_code=BINARY 'doubao-seed-audio-1-5-261128' AND del_flag='0' LIMIT 1);
+SET @seed_audio_10 := (SELECT id FROM aid_ai_model
+    WHERE provider_id=@seed_audio_owner AND BINARY model_code=BINARY 'seed-audio-1.0'
+      AND del_flag='0' LIMIT 1);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_text','text_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f74657874222c226c6162656c223a22e69687e7949fe99fb3e9a291222c2267656e65726174654d6f6465223a22746578745f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a747275652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a2270726f6d7074222c226c6162656c223a22e68f90e7a4bae8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030302c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d2c7b226e616d65223a227370656563685f72617465222c226c6162656c223a22e8afade9809f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a226c6f75646e6573735f72617465222c226c6162656c223a22e99fb3e9878f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a2270697463685f72617465222c226c6162656c223a22e99fb3e8b083222c2274797065223a22696e7465676572222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a302c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a322c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d2c227265717569726564223a66616c73657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a747275652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_text'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_text','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e74657874222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d2c227370656563685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e8afade9809f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c226c6f75646e6573735f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e9878f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c2270697463685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e8b083222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a307d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a322c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d7d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f74657874222c22736b754e616d65223a22e69687e7949fe99fb3e9a291222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3031363636363636363636377d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_text' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_audio_reference','audio_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f617564696f5f7265666572656e6365222c226c6162656c223a22e58f82e88083e99fb3e9a291e7949fe99fb3e9a291222c2267656e65726174654d6f6465223a22617564696f5f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a2270726f6d7074222c226c6162656c223a22e68f90e7a4bae8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030302c227265717569726564223a747275657d2c7b226e616d65223a227265666572656e63655f617564696f222c226c6162656c223a22e58f82e88083e99fb3e9a291e68896e99fb3e889b2222c2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a362c226974656d73223a7b226e616d65223a227265666572656e63655f617564696f222c226c6162656c223a22e58f82e88083e99fb3e9a291e68896e99fb3e889b2222c2274797065223a22737472696e67227d2c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d2c7b226e616d65223a227370656563685f72617465222c226c6162656c223a22e8afade9809f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a226c6f75646e6573735f72617465222c226c6162656c223a22e99fb3e9878f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a2270697463685f72617465222c226c6162656c223a22e99fb3e8b083222c2274797065223a22696e7465676572222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a302c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a322c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d2c227265717569726564223a66616c73657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a747275652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),1,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_audio_reference'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_audio_reference','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e617564696f5f7265666572656e6365222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d2c227370656563685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e8afade9809f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c226c6f75646e6573735f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e9878f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c2270697463685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e8b083222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a307d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a322c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d7d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22617564696f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b227265666572656e63655f617564696f225d7d2c22617564696f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22617564696f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f7265666572656e6365222c22736b754e616d65223a22e58f82e88083e7949fe99fb3e9a291efbc88e697a0e8a786e9a291efbc89222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3031363636363636363636377d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_audio_reference' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_image_reference','image_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f696d6167655f7265666572656e6365222c226c6162656c223a22e58f82e88083e59bbee78987e7949fe99fb3e9a291222c2267656e65726174654d6f6465223a22696d6167655f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a2270726f6d7074222c226c6162656c223a22e68f90e7a4bae8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030302c227265717569726564223a747275657d2c7b226e616d65223a227265666572656e63655f696d616765222c226c6162656c223a22e58f82e88083e59bbee78987222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d2c7b226e616d65223a227370656563685f72617465222c226c6162656c223a22e8afade9809f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a226c6f75646e6573735f72617465222c226c6162656c223a22e99fb3e9878f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a2270697463685f72617465222c226c6162656c223a22e99fb3e8b083222c2274797065223a22696e7465676572222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a302c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a322c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d2c227265717569726564223a66616c73657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a747275652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),2,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_image_reference'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_image_reference','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e696d6167655f7265666572656e6365222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d2c227370656563685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e8afade9809f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c226c6f75646e6573735f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e9878f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c2270697463685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e8b083222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a307d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a322c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c225d7d7d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22696d6167655f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b227265666572656e63655f696d616765225d7d2c22696d6167655f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22696d6167655f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f7265666572656e6365222c22736b754e616d65223a22e58f82e88083e7949fe99fb3e9a291efbc88e697a0e8a786e9a291efbc89222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3031363636363636363636377d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_image_reference' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_video_reference','video_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f766964656f5f7265666572656e6365222c226c6162656c223a22e58f82e88083e8a786e9a291e7949fe99fb3e9a291efbc8fe68890e59381e8a786e9a291222c2267656e65726174654d6f6465223a22766964656f5f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a2270726f6d7074222c226c6162656c223a22e68f90e7a4bae8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030302c227265717569726564223a747275657d2c7b226e616d65223a22766964656f5f75726c222c226c6162656c223a22e6ba90e8a786e9a291222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d2c7b226e616d65223a227370656563685f72617465222c226c6162656c223a22e8afade9809f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a226c6f75646e6573735f72617465222c226c6162656c223a22e99fb3e9878f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a2270697463685f72617465222c226c6162656c223a22e99fb3e8b083222c2274797065223a22696e7465676572222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a302c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a332c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c222c22766964656f5f75726c225d7d2c227265717569726564223a66616c73657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a747275652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),3,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_video_reference'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_video_reference','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e766964656f5f7265666572656e6365222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d2c227370656563685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e8afade9809f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c226c6f75646e6573735f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e9878f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c2270697463685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e8b083222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a307d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a332c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c222c22766964656f5f75726c225d7d7d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22766964656f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b227265666572656e63655f766964656f225d7d2c22766964656f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22766964656f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f222c22564944454f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f766964656f5f7265666572656e6365222c22736b754e616d65223a22e58f82e88083e7949fe99fb3e9a291efbc88e590abe8a786e9a291efbc89222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e317d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_video_reference' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_av_reference','video_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f61765f7265666572656e6365222c226c6162656c223a22e58f82e88083e99fb3e8a786e9a291e7949fe99fb3e9a291efbc8fe68890e59381e8a786e9a291222c2267656e65726174654d6f6465223a22766964656f5f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a2270726f6d7074222c226c6162656c223a22e68f90e7a4bae8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030302c227265717569726564223a747275657d2c7b226e616d65223a227265666572656e63655f617564696f222c226c6162656c223a22e58f82e88083e99fb3e9a291e68896e99fb3e889b2222c2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a362c226974656d73223a7b226e616d65223a227265666572656e63655f617564696f222c226c6162656c223a22e58f82e88083e99fb3e9a291e68896e99fb3e889b2222c2274797065223a22737472696e67227d2c227265717569726564223a747275657d2c7b226e616d65223a22766964656f5f75726c222c226c6162656c223a22e6ba90e8a786e9a291222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d2c7b226e616d65223a227370656563685f72617465222c226c6162656c223a22e8afade9809f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a226c6f75646e6573735f72617465222c226c6162656c223a22e99fb3e9878f222c2274797065223a22696e7465676572222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a302c227265717569726564223a66616c73657d2c7b226e616d65223a2270697463685f72617465222c226c6162656c223a22e99fb3e8b083222c2274797065223a22696e7465676572222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a302c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a332c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c222c22766964656f5f75726c225d7d2c227265717569726564223a66616c73657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a747275652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),4,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_av_reference'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_av_reference','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e61765f7265666572656e6365222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d2c227370656563685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e8afade9809f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c226c6f75646e6573735f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e9878f222c226d696e696d756d223a2d35302c226d6178696d756d223a3130302c2264656661756c74223a307d2c2270697463685f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e99fb3e8b083222c226d696e696d756d223a2d31322c226d6178696d756d223a31322c2264656661756c74223a307d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a332c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c222c22766964656f5f75726c225d7d7d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22617564696f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b227265666572656e63655f617564696f225d7d2c22617564696f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22617564696f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22766964656f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b227265666572656e63655f766964656f225d7d2c22766964656f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22766964656f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f222c22564944454f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f766964656f5f7265666572656e6365222c22736b754e616d65223a22e58f82e88083e7949fe99fb3e9a291efbc88e590abe8a786e9a291efbc89222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e317d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_av_reference' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_separation','audio_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f73657061726174696f6e222c226c6162656c223a22e99fb3e9a291e58886e8bda8222c2267656e65726174654d6f6465223a22617564696f5f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a2270726f6d7074222c226c6162656c223a22e68f90e7a4bae8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030302c227265717569726564223a747275657d2c7b226e616d65223a22736f757263655f617564696f222c226c6162656c223a22e5be85e58886e8bda8e99fb3e9a291222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a747275652c226d61784f7574707574436f756e74223a362c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),5,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_separation'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_separation','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e73657061726174696f6e222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b2274657874225d7d2c2274657874223a7b2274797065223a22737472696e67222c227469746c65223a22e68f90e7a4bae8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a31303030307d7d2c227265717569726564223a5b2274797065222c2274657874225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22617564696f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b2273657061726174655f617564696f225d7d2c22617564696f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22617564696f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f7374656d73222c22736b754e616d65223a22e99fb3e9a291e58886e8bda8222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3030353833333333333333337d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_separation' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_dubbing','video_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f64756262696e67222c226c6162656c223a22e8a786e9a291e7bfbbe9858d20c2b720e887aae58aa8e7bfbbe8af91222c2267656e65726174654d6f6465223a22766964656f5f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a22766964656f5f75726c222c226c6162656c223a22e6ba90e8a786e9a291222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a352c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c222c227375627469746c65735f736f757263652e737274222c227375627469746c65735f736f757263652e6a736f6e6c222c22766964656f5f75726c225d7d2c227265717569726564223a66616c73657d2c7b226e616d65223a2264756262696e675f636f6e666967222c226c6162656c223a2264756262696e675f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a227461726765745f6c616e6775616765222c226c6162656c223a22e79baee6a087e8afade8a880222c2274797065223a22737472696e67222c22656e756d223a5b227a68222c22656e222c226a61222c226b6f222c226465222c226672222c2270742d4252222c227468222c226964222c227669222c226d73222c2266696c222c226974222c227275222c226e6c222c22706c222c227472222c227376222c2265732d4553222c2265732d4d58222c226172222c2270742d5054222c226669222c226461222c226e6f222c226373222c226875222c22656c222c22726f222c226869225d2c227265717569726564223a747275657d2c7b226e616d65223a226469616c6f6775655f656e68616e63656d656e74222c226c6162656c223a22e4babae5a3b0e5a29ee5bcba222c2274797065223a22737472696e67222c22656e756d223a5b226f6666222c226c6f77222c226d656469756d222c2268696768225d2c2264656661756c74223a226f6666222c227265717569726564223a66616c73657d2c7b226e616d65223a22676c6f73736172696573222c226c6162656c223a22e69cafe8afade68896e783ade8af8d222c2274797065223a226172726179222c226d61784974656d73223a32302c226974656d73223a7b226e616d65223a22676c6f73736172696573222c226c6162656c223a22676c6f73736172696573222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a22736f75726365222c226c6162656c223a22e6ba90e8af8d222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c226d61784c656e677468223a35302c227265717569726564223a747275657d2c7b226e616d65223a22746172676574222c226c6162656c223a22e79baee6a087e8af8d222c2274797065223a22737472696e67222c226d61784c656e677468223a35302c227265717569726564223a66616c73657d5d7d2c227265717569726564223a66616c73657d5d2c227265717569726564223a747275657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a66616c73652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),6,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_dubbing'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_dubbing','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e64756262696e67222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a352c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b227375627469746c65732e737274222c227375627469746c65732e6a736f6e6c222c227375627469746c65735f736f757263652e737274222c227375627469746c65735f736f757263652e6a736f6e6c222c22766964656f5f75726c225d7d7d2c2264756262696e675f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b227461726765745f6c616e6775616765223a7b2274797065223a22737472696e67222c227469746c65223a22e79baee6a087e8afade8a880222c22656e756d223a5b227a68222c22656e222c226a61222c226b6f222c226465222c226672222c2270742d4252222c227468222c226964222c227669222c226d73222c2266696c222c226974222c227275222c226e6c222c22706c222c227472222c227376222c2265732d4553222c2265732d4d58222c226172222c2270742d5054222c226669222c226461222c226e6f222c226373222c226875222c22656c222c22726f222c226869225d7d2c226469616c6f6775655f656e68616e63656d656e74223a7b2274797065223a22737472696e67222c227469746c65223a22e4babae5a3b0e5a29ee5bcba222c22656e756d223a5b226f6666222c226c6f77222c226d656469756d222c2268696768225d2c2264656661756c74223a226f6666227d2c22676c6f73736172696573223a7b2274797065223a226172726179222c227469746c65223a22e69cafe8afade68896e783ade8af8d222c226d61784974656d73223a32302c226974656d73223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b22736f75726365223a7b2274797065223a22737472696e67222c227469746c65223a22e6ba90e8af8d222c226d696e4c656e677468223a312c226d61784c656e677468223a35307d2c22746172676574223a7b2274797065223a22737472696e67222c227469746c65223a22e79baee6a087e8af8d222c226d61784c656e677468223a35307d7d2c227265717569726564223a5b22736f75726365225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d7d2c227265717569726564223a5b227461726765745f6c616e6775616765225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22766964656f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b2264756262696e675f766964656f225d7d2c22766964656f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22766964656f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74222c2264756262696e675f636f6e666967225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f222c22564944454f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f64756262696e67222c22736b754e616d65223a22e8a786e9a291e7bfbbe9858d222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3036363636363636363636377d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_dubbing' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_subtitle_dubbing','video_to_music',CONVERT(0x7b22636f6465223a22736565645f617564696f5f7375627469746c655f64756262696e67222c226c6162656c223a22e8a786e9a291e7bfbbe9858d20c2b720e68c89e5ad97e5b995e9858de99fb3222c2267656e65726174654d6f6465223a22766964656f5f746f5f6d75736963222c22656e61626c6564223a747275652c2264656661756c744361706162696c697479223a66616c73652c2265766964656e6365537461747573223a225645524946494544222c22736f7572636555726c73223a5b2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f67656e65726174652d617564696f2d6170693f6c616e673d7a68222c2268747470733a2f2f646f63732e766f6c63656e67696e652e636f6d2f646f63732f61726b2f736565642d617564696f2d312d353f6c616e673d7a68225d2c22706172616d6574657273223a5b7b226e616d65223a226f7074696f6e73222c226c6162656c223a22e7949fe68890e8aebee7bdae222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a226f75747075745f666f726d6174222c226c6162656c223a22e8be93e587bae6a0bce5bc8f222c2274797065223a22737472696e67222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176222c227265717569726564223a66616c73657d2c7b226e616d65223a2277617465726d61726b222c226c6162656c223a22e99fb3e9a291e6b0b4e58db0222c2274797065223a22626f6f6c65616e222c2264656661756c74223a66616c73652c227265717569726564223a66616c73657d2c7b226e616d65223a22766964656f5f75726c222c226c6162656c223a22e6ba90e8a786e9a291222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d2c7b226e616d65223a22617564696f5f636f6e666967222c226c6162656c223a22617564696f5f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a2273616d706c655f72617465222c226c6162656c223a22e98787e6a0b7e78e87222c2274797065223a22696e7465676572222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d2c227265717569726564223a66616c73657d5d2c227265717569726564223a66616c73657d2c7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a226172726179222c226d61784974656d73223a312c226974656d73223a7b226e616d65223a22696e636c756465222c226c6162656c223a22e99984e58aa0e4baa7e789a9222c2274797065223a22737472696e67222c22656e756d223a5b22766964656f5f75726c225d7d2c227265717569726564223a66616c73657d2c7b226e616d65223a2264756262696e675f636f6e666967222c226c6162656c223a2264756262696e675f636f6e666967222c2274797065223a226f626a656374222c2270726f70657274696573223a5b7b226e616d65223a227461726765745f6c616e6775616765222c226c6162656c223a22e79baee6a087e8afade8a880222c2274797065223a22737472696e67222c22656e756d223a5b227a68222c22656e222c226a61222c226b6f222c226465222c226672222c2270742d4252222c227468222c226964222c227669222c226d73222c2266696c222c226974222c227275222c226e6c222c22706c222c227472222c227376222c2265732d4553222c2265732d4d58222c226172222c2270742d5054222c226669222c226461222c226e6f222c226373222c226875222c22656c222c22726f222c226869225d2c227265717569726564223a747275657d2c7b226e616d65223a226469616c6f6775655f656e68616e63656d656e74222c226c6162656c223a22e4babae5a3b0e5a29ee5bcba222c2274797065223a22737472696e67222c22656e756d223a5b226f6666222c226c6f77222c226d656469756d222c2268696768225d2c2264656661756c74223a226f6666222c227265717569726564223a66616c73657d2c7b226e616d65223a22637573746f6d5f7375627469746c65222c226c6162656c223a22e79baee6a087e8afade8a88020535254222c2274797065223a22737472696e67222c226d696e4c656e677468223a312c227265717569726564223a747275657d5d2c227265717569726564223a747275657d5d7d5d2c2272756c6573223a5b5d2c2270726573656e746174696f6e223a7b22737570706f72747354657874496e707574223a66616c73652c226d61784f7574707574436f756e74223a312c2264656661756c744f7574707574436f756e74223a317d7d USING utf8mb4),7,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_capability WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_subtitle_dubbing'
+);
+INSERT INTO aid_ai_model_protocol_binding
+   (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @seed_audio_15,'seed_audio_subtitle_dubbing','official','seed-ark-audio',CONVERT(0x7b22636f6465223a226f6666696369616c222c2270726f746f636f6c223a22736565642d61726b2d617564696f222c22757073747265616d4d6f64656c223a22646f7562616f2d736565642d617564696f2d312d352d323631313238222c22617069537566666978223a222f6170692f76332f636f6e74656e74732f67656e65726174696f6e73222c2264656661756c7442696e64696e67223a747275652c22656e61626c6564223a747275652c226361706162696c697479223a7b226f6666696369616c417564696f4f7065726174696f6e223a22736565642d61726b2e706f73742e7375627469746c655f64756262696e67222c22747473546578745265717569726564223a66616c73652c22747473566f6963655265717569726564223a66616c73652c22617564696f4f7065726174696f6e223a226f6666696369616c5f617564696f222c226f6666696369616c52657175657374536368656d61223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b226f75747075745f666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e8be93e587bae6a0bce5bc8f222c22656e756d223a5b22776176222c226d7033222c2270636d222c226f67675f6f707573225d2c2264656661756c74223a22776176227d2c2277617465726d61726b223a7b2274797065223a22626f6f6c65616e222c227469746c65223a22e99fb3e9a291e6b0b4e58db0222c2264656661756c74223a66616c73657d2c22617564696f5f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2273616d706c655f72617465223a7b2274797065223a22696e7465676572222c227469746c65223a22e98787e6a0b7e78e87222c22656e756d223a5b383030302c31363030302c32343030302c33323030302c34343130302c34383030305d7d7d2c227265717569726564223a5b5d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c22696e636c756465223a7b2274797065223a226172726179222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22756e697175654974656d73223a747275652c226d61784974656d73223a312c226974656d73223a7b2274797065223a22737472696e67222c227469746c65223a22e99984e58aa0e4baa7e789a9222c22656e756d223a5b22766964656f5f75726c225d7d7d2c2264756262696e675f636f6e666967223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b227461726765745f6c616e6775616765223a7b2274797065223a22737472696e67222c227469746c65223a22e79baee6a087e8afade8a880222c22656e756d223a5b227a68222c22656e222c226a61222c226b6f222c226465222c226672222c2270742d4252222c227468222c226964222c227669222c226d73222c2266696c222c226974222c227275222c226e6c222c22706c222c227472222c227376222c2265732d4553222c2265732d4d58222c226172222c2270742d5054222c226669222c226461222c226e6f222c226373222c226875222c22656c222c22726f222c226869225d7d2c226469616c6f6775655f656e68616e63656d656e74223a7b2274797065223a22737472696e67222c227469746c65223a22e4babae5a3b0e5a29ee5bcba222c22656e756d223a5b226f6666222c226c6f77222c226d656469756d222c2268696768225d2c2264656661756c74223a226f6666227d2c22637573746f6d5f7375627469746c65223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b22666f726d6174223a7b2274797065223a22737472696e67222c227469746c65223a22e5ad97e5b995e6a0bce5bc8f222c22656e756d223a5b22737274225d7d2c2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e5ad97e5b995e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b22666f726d6174222c2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b227461726765745f6c616e6775616765222c22637573746f6d5f7375627469746c65225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226d6f64656c223a7b2274797065223a22737472696e67222c22636f6e7374223a22646f7562616f2d736565642d617564696f2d312d352d323631313238227d2c22636f6e74656e74223a7b2274797065223a226172726179222c226d696e4974656d73223a312c226d61784974656d73223a382c226974656d73223a7b226f6e654f66223a5b7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2274797065223a7b2274797065223a22737472696e67222c227469746c65223a22e7b1bbe59e8b222c22656e756d223a5b22766964656f5f75726c225d7d2c22726f6c65223a7b2274797065223a22737472696e67222c227469746c65223a22e4bbbbe58aa1e8a792e889b2222c22656e756d223a5b2264756262696e675f766964656f225d7d2c22766964656f5f75726c223a7b2274797065223a226f626a656374222c2270726f70657274696573223a7b2275726c223a7b2274797065223a22737472696e67222c227469746c65223a22e7b4a0e69d90e59cb0e59d80222c226d696e4c656e677468223a317d7d2c227265717569726564223a5b2275726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d7d2c227265717569726564223a5b2274797065222c22726f6c65222c22766964656f5f75726c225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d5d7d7d7d2c227265717569726564223a5b226d6f64656c222c22636f6e74656e74222c2264756262696e675f636f6e666967225d2c226164646974696f6e616c50726f70657274696573223a66616c73657d2c226f75747075744d656469615479706573223a5b22415544494f222c22564944454f225d7d2c226669786564506172616d6574657273223a7b7d2c226d617070696e6773223a5b5d2c2262696c6c696e674d6f6465223a22534b55222c2262696c6c696e6752756c65223a7b226d6f6465223a22534b55222c226d6574657254797065223a225045525f5345434f4e44222c2263686172676554797065223a22415544494f222c22707265486f6c64223a747275652c22707269636543757272656e6379223a22434e59222c226d617463685374726174656779223a2246495253545f484954222c22706172616d73223a5b5d2c22736b7573223a5b7b22736b75436f6465223a22736565645f617564696f5f64756262696e67222c22736b754e616d65223a22e8a786e9a291e7bfbbe9858d222c22656e61626c6564223a747275652c227072696f72697479223a312c226d61746368223a7b7d2c226d6574657254797065223a225045525f5345434f4e44222c2270726963655065725365636f6e64223a302e3036363636363636363636377d5d2c22736574746c6552756c65223a7b22736574746c654d6f6465223a22524546554e445f4f4e4c59222c227573616765536f75726365223a2250524f56494445525f5553414745222c22616c6c6f77526566756e64223a747275652c22616c6c6f774578747261436861726765223a66616c73657d7d7d USING utf8mb4),0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model_protocol_binding
+    WHERE model_id=@seed_audio_15 AND capability_code='seed_audio_subtitle_dubbing' AND binding_code='official'
+);
+
+INSERT INTO aid_ai_model_func_config(func_name,func_code,model_type,model_ids,status,create_by,create_time,del_flag)
+SELECT '音频创作','canvas.audio.generate','audio',JSON_ARRAY(@seed_audio_15),'0','system',NOW(),'0'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.generate');
+UPDATE aid_ai_model_func_config SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@seed_audio_15)
+WHERE @seed_audio_15 IS NOT NULL AND func_code='canvas.audio.generate' AND del_flag='0'
+  AND NOT JSON_CONTAINS(model_ids,CAST(@seed_audio_15 AS CHAR),'$')
+  AND NOT JSON_CONTAINS(model_ids,JSON_QUOTE(CAST(@seed_audio_15 AS CHAR)),'$');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.audio.generate',@seed_audio_15,'seed_audio_text',1,0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.generate' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.audio.generate' AND model_id=@seed_audio_15 AND capability_code='seed_audio_text');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.audio.generate',@seed_audio_15,'seed_audio_audio_reference',0,1,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.generate' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.audio.generate' AND model_id=@seed_audio_15 AND capability_code='seed_audio_audio_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.audio.generate',@seed_audio_15,'seed_audio_image_reference',0,2,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.generate' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.audio.generate' AND model_id=@seed_audio_15 AND capability_code='seed_audio_image_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.audio.generate',@seed_audio_15,'seed_audio_video_reference',0,3,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.generate' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.audio.generate' AND model_id=@seed_audio_15 AND capability_code='seed_audio_video_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.audio.generate',@seed_audio_15,'seed_audio_av_reference',0,4,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.generate' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.audio.generate' AND model_id=@seed_audio_15 AND capability_code='seed_audio_av_reference');
+
+INSERT INTO aid_ai_model_func_config(func_name,func_code,model_type,model_ids,status,create_by,create_time,del_flag)
+SELECT '画布音频分轨','canvas.audio.separation','audio',JSON_ARRAY(@seed_audio_15),'0','system',NOW(),'0'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.separation');
+UPDATE aid_ai_model_func_config SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@seed_audio_15)
+WHERE @seed_audio_15 IS NOT NULL AND func_code='canvas.audio.separation' AND del_flag='0'
+  AND NOT JSON_CONTAINS(model_ids,CAST(@seed_audio_15 AS CHAR),'$')
+  AND NOT JSON_CONTAINS(model_ids,JSON_QUOTE(CAST(@seed_audio_15 AS CHAR)),'$');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.audio.separation',@seed_audio_15,'seed_audio_separation',1,0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.audio.separation' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.audio.separation' AND model_id=@seed_audio_15 AND capability_code='seed_audio_separation');
+
+INSERT INTO aid_ai_model_func_config(func_name,func_code,model_type,model_ids,status,create_by,create_time,del_flag)
+SELECT '画布视频配音与翻配','canvas.video.soundtrack','audio',JSON_ARRAY(@seed_audio_15),'0','system',NOW(),'0'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.video.soundtrack');
+UPDATE aid_ai_model_func_config SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@seed_audio_15)
+WHERE @seed_audio_15 IS NOT NULL AND func_code='canvas.video.soundtrack' AND del_flag='0'
+  AND NOT JSON_CONTAINS(model_ids,CAST(@seed_audio_15 AS CHAR),'$')
+  AND NOT JSON_CONTAINS(model_ids,JSON_QUOTE(CAST(@seed_audio_15 AS CHAR)),'$');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.video.soundtrack',@seed_audio_15,'seed_audio_video_reference',1,0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_video_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.video.soundtrack',@seed_audio_15,'seed_audio_av_reference',0,1,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_av_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.video.soundtrack',@seed_audio_15,'seed_audio_dubbing',0,2,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_dubbing');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'canvas.video.soundtrack',@seed_audio_15,'seed_audio_subtitle_dubbing',0,3,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='canvas.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_subtitle_dubbing');
+
+INSERT INTO aid_ai_model_func_config(func_name,func_code,model_type,model_ids,status,create_by,create_time,del_flag)
+SELECT '分镜视频配音与翻配','storyboard.video.soundtrack','audio',JSON_ARRAY(@seed_audio_15),'0','system',NOW(),'0'
+WHERE @seed_audio_15 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='storyboard.video.soundtrack');
+UPDATE aid_ai_model_func_config SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@seed_audio_15)
+WHERE @seed_audio_15 IS NOT NULL AND func_code='storyboard.video.soundtrack' AND del_flag='0'
+  AND NOT JSON_CONTAINS(model_ids,CAST(@seed_audio_15 AS CHAR),'$')
+  AND NOT JSON_CONTAINS(model_ids,JSON_QUOTE(CAST(@seed_audio_15 AS CHAR)),'$');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'storyboard.video.soundtrack',@seed_audio_15,'seed_audio_video_reference',1,0,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='storyboard.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='storyboard.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_video_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'storyboard.video.soundtrack',@seed_audio_15,'seed_audio_av_reference',0,1,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='storyboard.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='storyboard.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_av_reference');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'storyboard.video.soundtrack',@seed_audio_15,'seed_audio_dubbing',0,2,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='storyboard.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='storyboard.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_dubbing');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT 'storyboard.video.soundtrack',@seed_audio_15,'seed_audio_subtitle_dubbing',0,3,NOW(),'system'
+WHERE @seed_audio_15 IS NOT NULL
+  AND EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='storyboard.video.soundtrack' AND del_flag='0')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding
+                  WHERE func_code='storyboard.video.soundtrack' AND model_id=@seed_audio_15 AND capability_code='seed_audio_subtitle_dubbing');
+
+-- Inherit additional configured 1.0 audio pools. The legacy options are converted when the existing node is opened.
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT b.func_code,@seed_audio_15,'seed_audio_text',1,MIN(b.sort_order),NOW(),'system'
+FROM aid_ai_business_model_binding b JOIN aid_ai_model_func_config f ON f.func_code=b.func_code
+WHERE @seed_audio_15 IS NOT NULL AND b.model_id=@seed_audio_10 AND f.model_type='audio'
+  AND f.del_flag='0' AND b.func_code NOT IN ('canvas.audio.generate','canvas.audio.separation','canvas.video.soundtrack','storyboard.video.soundtrack')
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding n WHERE n.func_code=b.func_code AND n.model_id=@seed_audio_15)
+GROUP BY b.func_code;
+UPDATE aid_ai_model_func_config f JOIN
+    (SELECT DISTINCT func_code FROM aid_ai_business_model_binding WHERE model_id=@seed_audio_15) b ON b.func_code=f.func_code
+SET f.model_ids=JSON_ARRAY_APPEND(f.model_ids,'$',@seed_audio_15)
+WHERE f.del_flag='0' AND @seed_audio_15 IS NOT NULL
+  AND NOT JSON_CONTAINS(f.model_ids,CAST(@seed_audio_15 AS CHAR),'$')
+  AND NOT JSON_CONTAINS(f.model_ids,JSON_QUOTE(CAST(@seed_audio_15 AS CHAR)),'$');
+
+SET @seed_audio_owner := NULL;
+SET @seed_audio_10 := NULL;
+SET @seed_audio_15 := NULL;
+COMMIT;
+
+-- END Seed Audio 1.5 native Ark catalog
+
+
+-- BEGIN Seedream 5.5 native Ark catalog
+START TRANSACTION;
+
+SET @seedream55_code = 'doubao-seedream-5-5-261028';
+SET @seedream55_api = '/api/v3/images/generations';
+SET @seedream55_price_url = 'https://docs.volcengine.com/docs/ark/model-pricing?lang=zh';
+SET @seedream55_sources = JSON_ARRAY(
+    'https://docs.volcengine.com/docs/ark/seedream-5-5?lang=zh',
+    'https://console.volcengine.com/ark/region:cn-beijing/docs/image-generation-api');
+SET @seedream55_provider = (SELECT id FROM aid_ai_provider
+    WHERE provider_code='volcengine' AND del_flag='0' LIMIT 1);
+SET @seedream50_id = (SELECT id FROM aid_ai_model
+    WHERE provider_id=@seedream55_provider AND model_code='doubao-seedream-5-0-pro-260628' AND del_flag='0' LIMIT 1);
+
+SET @seedream55_sizes = JSON_ARRAY('1K','1.5K','2K');
+SET @seedream55_ratios = JSON_ARRAY('1:1','4:3','3:4','16:9','9:16','3:2','2:3','21:9');
+SET @seedream55_pricing = JSON_OBJECT(
+  'mode','SKU','chargeType','IMAGE','meterType','PER_IMAGE','priceCurrency','CNY',
+  'preHold',CAST('true' AS JSON),'matchStrategy','FIRST_HIT',
+  'params',JSON_ARRAY(JSON_OBJECT('code','outputPixels','name','单张输出像素','type','INT')),
+  'skus',JSON_ARRAY(
+    JSON_OBJECT('skuCode','SEEDREAM55_OUTPUT_261','skuName','输出图 ≤ 261 万像素','price',0.13,
+                'enabled',CAST('true' AS JSON),'priority',1,'match',JSON_OBJECT('outputPixelsMax',2610000)),
+    JSON_OBJECT('skuCode','SEEDREAM55_OUTPUT_463','skuName','输出图 > 261 万至 463 万像素','price',0.23,
+                'enabled',CAST('true' AS JSON),'priority',2,'match',JSON_OBJECT('outputPixelsMax',4630000)),
+    JSON_OBJECT('skuCode','SEEDREAM55_OUTPUT_830','skuName','输出图 > 463 万至 830 万像素','price',0.52,
+                'enabled',CAST('true' AS JSON),'priority',3,'match',JSON_OBJECT())),
+  'inputPricing',JSON_OBJECT('image',JSON_OBJECT('unitPrice',0.05,'freeCount',0,'maxCount',10)),
+  'settleRule',JSON_OBJECT('settleMode','REFUND_ONLY','usageSource','PROVIDER_USAGE',
+     'allowRefund',CAST('true' AS JSON),'allowExtraCharge',CAST('false' AS JSON),
+     'imageOutputPixelTiers',JSON_ARRAY(JSON_OBJECT('maxPixels',2610000,'price',0.13),
+       JSON_OBJECT('maxPixels',4630000,'price',0.23),JSON_OBJECT('maxPixels',NULL,'price',0.52))));
+
+SET @seedream55_image = JSON_OBJECT(
+  'sizeOptions',CAST(@seedream55_sizes AS JSON),'defaultSize','2K','allowCustomWH',CAST('true' AS JSON),
+  'customMinPixels',921600,'customMaxPixels',8294400,
+  'aspectRatioOptions',CAST(@seedream55_ratios AS JSON),'defaultAspectRatio','1:1',
+  'supportsAspectRatio',CAST('true' AS JSON),'supportsSizePreset',CAST('true' AS JSON),
+  'outputPixelEstimateBySize',JSON_OBJECT('1K',1150000,'1.5K',2500000,'2K',4624220),
+  'maxReferenceImages',10,'minReferenceImages',0,'supportsBase64Image',CAST('true' AS JSON),
+  'referenceImageFormats',JSON_ARRAY('jpeg','png','webp','bmp','tiff','gif','heic','heif'),
+  'referenceImageMaxPixels',36000000,'referenceImageMaxFileSizeMb',30,
+  'referenceImageMaxAspectRatio',16,'referenceImageMinAspectRatio',0.0625,'referenceImageMinDimensionPixels',15,
+  'sceneRules',JSON_OBJECT(
+     'textToImage',JSON_OBJECT('supportsSizePreset',CAST('true' AS JSON),'supportsAspectRatio',CAST('true' AS JSON)),
+     'imageToImage',JSON_OBJECT('supportsSizePreset',CAST('true' AS JSON),'supportsAspectRatio',CAST('true' AS JSON),
+                              'aspectRatioFollowInput',CAST('false' AS JSON))),
+  'submitTimeoutSeconds',180);
+
+INSERT INTO aid_ai_model
+    (provider_id,model_code,real_model_code,model_name,model_type,generate_mode,api_suffix,protocol,
+     priority,status,del_flag,create_by,create_time,billing_mode,billing_rule_json,capability_json,capability_inited,
+     official_price_url,image_refine,supports_image_input,supports_multi_image_input,supports_size_preset,
+     supports_aspect_ratio,default_size_code,default_aspect_ratio,max_output_count,default_output_count)
+SELECT @seedream55_provider,@seedream55_code,@seedream55_code,'Doubao-Seedream-5.5','image','text_to_image',
+       @seedream55_api,'seedream-image',90,'1','0','system',NOW(),'SKU',@seedream55_pricing,@seedream55_image,1,
+       @seedream55_price_url,1,1,1,1,1,'2K','1:1',1,1
+WHERE @seedream55_provider IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model WHERE model_code=@seedream55_code
+);
+SET @seedream55_inserted = ROW_COUNT();
+SET @seedream55_id = (SELECT id FROM aid_ai_model WHERE provider_id=@seedream55_provider
+                     AND model_code=@seedream55_code AND BINARY real_model_code=BINARY @seedream55_code AND del_flag='0');
+
+SET @seedream55_normal_options = JSON_ARRAY(
+    JSON_OBJECT('name','background','label','背景','type','string','choices',JSON_ARRAY('auto','transparent','opaque'),'defaultValue','auto'),
+    JSON_OBJECT('name','output_format','label','输出格式','type','string','choices',JSON_ARRAY('png','jpeg'),'defaultValue','png'),
+    JSON_OBJECT('name','watermark','label','水印','type','boolean','defaultValue',CAST('true' AS JSON)),
+    JSON_OBJECT('name','aspectRatio','label','画面比例','type','string','choices',CAST(@seedream55_ratios AS JSON))
+);
+SET @seedream55_layer_options = JSON_ARRAY(
+    JSON_OBJECT('name','textRecognition','label','识别文字和样式','type','boolean','defaultValue',CAST('false' AS JSON)),
+    JSON_OBJECT('name','output_format','label','底图输出格式','type','string','choices',JSON_ARRAY('png','jpeg'),'defaultValue','png'),
+    JSON_OBJECT('name','watermark','label','水印','type','boolean','defaultValue',CAST('true' AS JSON))
+);
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @seedream55_id,c.code,c.mode,JSON_OBJECT(
+  'code',c.code,'label',c.label,'generateMode',c.mode,'enabled',CAST('true' AS JSON),
+  'defaultCapability',IF(c.i=0,CAST('true' AS JSON),CAST('false' AS JSON)),
+  'evidenceStatus','OFFICIAL','sourceUrls',CAST(@seedream55_sources AS JSON),'rules',JSON_ARRAY(),
+  'parameters',JSON_ARRAY(
+     JSON_OBJECT('name','prompt','label','提示词','type','string','widget','textarea',
+                 'required',IF(c.i=3,CAST('false' AS JSON),CAST('true' AS JSON))),
+     JSON_OBJECT('name','size','label','输出规格','type','string',
+                 'choices',IF(c.i=3,JSON_ARRAY('auto','1K','1.5K','2K'),NULL),
+                 'defaultValue',IF(c.i=3,'auto','2K')),
+     JSON_OBJECT('name','expectedImageCount','label','最大输出张数','type','integer',
+                 'minimum',IF(c.i=3,2,1),'maximum',IF(c.i=3,100,1),'defaultValue',IF(c.i=3,30,1)),
+     JSON_OBJECT('name','options','label','生成设置','type','object',
+                 'properties',IF(c.i=3,CAST(@seedream55_layer_options AS JSON),CAST(@seedream55_normal_options AS JSON)))),
+   'presentation',JSON_OBJECT('supportsTextInput',CAST('true' AS JSON),
+     'supportsImageInput',IF(c.i=0,CAST('false' AS JSON),CAST('true' AS JSON)),
+     'supportsMultiImageInput',IF(c.i IN (1,2),CAST('true' AS JSON),CAST('false' AS JSON)),
+     'supportsAspectRatio',IF(c.i=3,CAST('false' AS JSON),CAST('true' AS JSON)),
+     'supportsSizePreset',CAST('true' AS JSON),'defaultSizeCode',IF(c.i=3,'auto','2K'),
+     'defaultOutputCount',IF(c.i=3,30,1),'maxOutputCount',IF(c.i=3,100,1),
+     'minReferenceImages',IF(c.i=0,0,1),'maxReferenceImages',CASE c.i WHEN 0 THEN 0 WHEN 3 THEN 1 ELSE 10 END)),
+   c.i,NOW(),'system'
+FROM (SELECT 0 i,'text_to_image' code,'text_to_image' mode,'文生图' label
+      UNION ALL SELECT 1,'image_to_image','image_to_image','单图／多参考图生图'
+      UNION ALL SELECT 2,'image_edit','image_edit','交互及多轮编辑'
+      UNION ALL SELECT 3,'image_layer_decomposition','image_edit','图层拆分及富文本识别') c
+WHERE @seedream55_inserted=1 AND @seedream55_id IS NOT NULL;
+
+INSERT INTO aid_ai_model_protocol_binding
+    (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT c.model_id,c.capability_code,'ark_seedream_55','seedream-image',JSON_OBJECT(
+    'code','ark_seedream_55','protocol','seedream-image','upstreamModel',@seedream55_code,'apiSuffix',@seedream55_api,
+    'enabled',CAST('true' AS JSON),'defaultBinding',CAST('true' AS JSON),
+    'billingMode','SKU','billingRule',JSON_SET(@seedream55_pricing,'$.inputPricing.image.maxCount',
+        CASE c.sort_order WHEN 0 THEN 0 WHEN 3 THEN 1 ELSE 10 END),
+    'capability',JSON_SET(@seedream55_image,
+        '$.defaultSize',IF(c.sort_order=3,'auto','2K'),
+        '$.promptOptional',IF(c.sort_order=3,CAST('true' AS JSON),CAST('false' AS JSON)),
+        '$.sizeOptions',IF(c.sort_order=3,JSON_ARRAY('auto','1K','1.5K','2K'),CAST(@seedream55_sizes AS JSON)),
+        '$.minReferenceImages',IF(c.sort_order=0,0,1),
+        '$.maxReferenceImages',CASE c.sort_order WHEN 0 THEN 0 WHEN 3 THEN 1 ELSE 10 END,
+        '$.referenceImageFormats',IF(c.sort_order=3,JSON_ARRAY('png','jpeg'),JSON_EXTRACT(@seedream55_image,'$.referenceImageFormats')),
+        '$.referenceImageMinPixels',IF(c.sort_order=3,262144,196),
+        '$.allowCustomWH',IF(c.sort_order=3,CAST('false' AS JSON),CAST('true' AS JSON)),
+        '$.supportsAspectRatio',IF(c.sort_order=3,CAST('false' AS JSON),CAST('true' AS JSON))),
+    'presentation',JSON_EXTRACT(c.definition_json,'$.presentation'),
+    'fixedParameters',JSON_OBJECT(),'parameterMapping',JSON_OBJECT()),
+    0,NOW(),'system'
+FROM aid_ai_model_capability c
+WHERE @seedream55_inserted=1 AND c.model_id=@seedream55_id;
+
+-- Keep original model order, membership and settings. Add 5.5 alongside compatible 5.0 entries.
+INSERT INTO aid_ai_business_model_binding
+    (func_code,model_id,capability_code,default_capability,defaults_json,sort_order,create_time,create_by)
+SELECT b.func_code,@seedream55_id,b.capability_code,b.default_capability,
+       IF(b.capability_code='image_layer_decomposition',JSON_OBJECT('size','auto'),
+          b.defaults_json),b.sort_order+1,NOW(),'system'
+FROM aid_ai_business_model_binding b
+JOIN aid_ai_model_capability c ON c.model_id=@seedream55_id AND c.capability_code=b.capability_code
+WHERE @seedream55_inserted=1 AND b.model_id=@seedream50_id;
+
+UPDATE aid_ai_model_func_config f
+SET f.model_ids=JSON_ARRAY_APPEND(f.model_ids,'$',@seedream55_id)
+WHERE @seedream55_inserted=1 AND @seedream50_id IS NOT NULL AND f.del_flag='0' AND JSON_VALID(f.model_ids)
+  AND (JSON_CONTAINS(f.model_ids,CAST(@seedream50_id AS CHAR),'$')
+       OR JSON_CONTAINS(f.model_ids,JSON_QUOTE(CAST(@seedream50_id AS CHAR)),'$'));
+
+INSERT INTO aid_provider_error_rule
+    (provider_code,model_code,rule_name,match_type,match_pattern,error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'volcengine',@seedream55_code,e.name,e.kind,e.pattern,e.code,e.message,5,1,1,'system',NOW()
+FROM (
+  SELECT 'Seedream 5.5 图片内容审核' name,'CODE' kind,
+         'InputTextSensitiveContentDetected,InputImageSensitiveContentDetected,OutputImageSensitiveContentDetected,InputImageRiskDetection,OutputImageRiskDetection' pattern,
+         'UPSTREAM_CONTENT_FILTERED' code,'提示词、参考图或生成结果未通过方舟内容审核，请调整后重试' message
+  UNION ALL SELECT 'Seedream 5.5 图像参数或资源错误','CODE','InvalidParameter,MissingParameter,UnsupportedParameter',
+         'UPSTREAM_BAD_REQUEST','请检查图片格式、尺寸和生成参数'
+  UNION ALL SELECT 'Seedream 5.5 方舟鉴权失败','HTTP_STATUS','401','UPSTREAM_AUTH_INVALID',NULL
+  UNION ALL SELECT 'Seedream 5.5 方舟账号欠费','CODE','AccountOverdueError,OperationDenied.ServiceOverdue',
+         'PROVIDER_BALANCE_INSUFFICIENT',NULL
+  UNION ALL SELECT 'Seedream 5.5 方舟额度用尽','CODE','AccountQuotaExceeded,SetLimitExceeded',
+         'PROVIDER_QUOTA_EXHAUSTED',NULL
+  UNION ALL SELECT 'Seedream 5.5 方舟模型未开通','CODE','ModelNotOpen,OperationDenied.ServiceNotOpen',
+         'UPSTREAM_SERVICE_NOT_OPEN',NULL
+  UNION ALL SELECT 'Seedream 5.5 方舟模型无权限','CODE','AccessDenied,InvalidEndpointOrModel.NotFound,InvalidEndpointOrModel.ModelIDAccessDisabled',
+         'UPSTREAM_MODEL_ACCESS_DENIED',NULL
+  UNION ALL SELECT 'Seedream 5.5 方舟限流','HTTP_STATUS','429','UPSTREAM_RATE_LIMITED',NULL
+  UNION ALL SELECT 'Seedream 5.5 方舟服务异常','HTTP_STATUS','500-504','UPSTREAM_SERVER_ERROR',NULL
+) e
+WHERE @seedream55_inserted=1;
+
+COMMIT;
+-- END Seedream 5.5 native Ark catalog
+
+-- BEGIN MiniMax H3 Image catalog
+START TRANSACTION;
+SET @h3_image_code = 'MiniMax-H3-Image';
+SET @h3_image_provider = (SELECT id FROM aid_ai_provider
+    WHERE provider_code='minimax_h3' AND provider_category='OFFICIAL' AND del_flag='0' ORDER BY id LIMIT 1);
+SET @h3_image_rule = '{"mode":"SKU","meterType":"TOKEN","chargeType":"IMAGE","priceCurrency":"CNY","preHold":true,"matchStrategy":"FIRST_HIT","params":[],"settleRule":{"settleMode":"DIRECT_SETTLE","usageSource":"PROVIDER_USAGE","allowRefund":true,"allowExtraCharge":true},"skus":[{"skuCode":"MINIMAX_H3_IMAGE_TOKEN","skuName":"MiniMax H3 Image 按 Token","enabled":true,"priority":10,"meterType":"TOKEN","match":{},"inputPricePerMillion":10,"imageRequestTextInputPricePerMillion":15,"outputPricePerMillion":25}]}';
+SET @h3_image_caps = '{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":0,"maxReferenceImages":16,"requiredInputs":["text"],"allowedInputs":["text","image"]}';
+
+INSERT INTO aid_ai_model
+    (provider_id,model_code,real_model_code,model_name,model_type,generate_mode,api_suffix,protocol,
+     priority,status,del_flag,create_by,create_time,billing_mode,billing_rule_json,capability_json,capability_inited,
+     official_price_url,supports_text_input,supports_image_input,supports_multi_image_input,supports_size_preset,
+     supports_aspect_ratio,default_size_code,max_output_count,default_output_count)
+SELECT @h3_image_provider,@h3_image_code,@h3_image_code,'MiniMax H3 Image','image','text_to_image',
+       '/v1/images/generations','openai-image',110,'1','0','system',NOW(),'SKU',@h3_image_rule,@h3_image_caps,1,
+       'https://platform.minimax.cn/docs/pricing/overview',1,1,1,1,1,'4K',10,1
+FROM DUAL WHERE @h3_image_provider IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM aid_ai_model WHERE model_code=@h3_image_code AND del_flag='0'
+);
+SET @h3_image_inserted = ROW_COUNT();
+SET @h3_image_id = (SELECT id FROM aid_ai_model WHERE provider_id=@h3_image_provider
+    AND model_code=@h3_image_code AND BINARY real_model_code=BINARY @h3_image_code AND del_flag='0');
+
+INSERT INTO aid_ai_model_capability
+    (model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @h3_image_id,'text_to_image','text_to_image','{"code":"text_to_image","label":"文生图","generateMode":"text_to_image","enabled":true,"defaultCapability":true,"evidenceStatus":"OFFICIAL","sourceUrls":["https://platform.minimax.cn/docs/guides/image-generation","https://platform.minimax.cn/docs/api-reference/image-generation-h3-generations","https://platform.minimax.cn/docs/api-reference/image-generation-h3-edits","https://platform.minimax.cn/docs/pricing/overview#图片"],"parameters":[{"name":"prompt","type":"string","label":"提示词","required":true,"maximum":32000,"widget":"textarea"},{"name":"size","type":"string","label":"输出尺寸"},{"name":"expectedImageCount","type":"integer","label":"输出张数","minimum":1,"maximum":10,"defaultValue":1},{"name":"options","type":"object","label":"生成设置","properties":[{"name":"aspectRatio","type":"string","label":"画面比例","choices":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"]},{"name":"aspect_ratio","type":"string","label":"原生宽高比"},{"name":"area","type":"string","label":"面积档位","choices":["1K","2K","4K"]},{"name":"output_format","type":"string","label":"输出格式","choices":["jpeg","jpg","png","webp"],"defaultValue":"jpeg"},{"name":"output_compression","type":"integer","label":"压缩质量","minimum":0,"maximum":100},{"name":"response_format","type":"string","label":"结果格式","choices":["url","b64_json"],"defaultValue":"url"},{"name":"aigc_watermark","type":"boolean","label":"可见 AIGC 水印"},{"name":"disable_prompt_enhanced","type":"boolean","label":"关闭提示词增强"}]}],"rules":[],"presentation":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":false,"supportsMultiImageInput":false,"minReferenceImages":0,"maxReferenceImages":0,"requiredInputs":["text"],"allowedInputs":["text"]}}',0,NOW(),'system'
+FROM DUAL WHERE @h3_image_inserted=1 AND @h3_image_id IS NOT NULL
+UNION ALL
+SELECT @h3_image_id,'image_to_image','image_to_image','{"code":"image_to_image","label":"单图及多参考图生图","generateMode":"image_to_image","enabled":true,"defaultCapability":false,"evidenceStatus":"OFFICIAL","sourceUrls":["https://platform.minimax.cn/docs/guides/image-generation","https://platform.minimax.cn/docs/api-reference/image-generation-h3-generations","https://platform.minimax.cn/docs/api-reference/image-generation-h3-edits","https://platform.minimax.cn/docs/pricing/overview#图片"],"parameters":[{"name":"prompt","type":"string","label":"提示词","required":true,"maximum":32000,"widget":"textarea"},{"name":"size","type":"string","label":"输出尺寸"},{"name":"expectedImageCount","type":"integer","label":"输出张数","minimum":1,"maximum":10,"defaultValue":1},{"name":"options","type":"object","label":"生成设置","properties":[{"name":"aspectRatio","type":"string","label":"画面比例","choices":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"]},{"name":"aspect_ratio","type":"string","label":"原生宽高比"},{"name":"area","type":"string","label":"面积档位","choices":["1K","2K","4K"]},{"name":"output_format","type":"string","label":"输出格式","choices":["jpeg","jpg","png","webp"],"defaultValue":"jpeg"},{"name":"output_compression","type":"integer","label":"压缩质量","minimum":0,"maximum":100},{"name":"response_format","type":"string","label":"结果格式","choices":["url","b64_json"],"defaultValue":"url"},{"name":"aigc_watermark","type":"boolean","label":"可见 AIGC 水印"}]}],"rules":[],"presentation":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":1,"maxReferenceImages":16,"requiredInputs":["text","image"],"allowedInputs":["text","image"]}}',1,NOW(),'system'
+FROM DUAL WHERE @h3_image_inserted=1 AND @h3_image_id IS NOT NULL
+UNION ALL
+SELECT @h3_image_id,'image_edit','image_edit','{"code":"image_edit","label":"图片编辑","generateMode":"image_edit","enabled":true,"defaultCapability":false,"evidenceStatus":"OFFICIAL","sourceUrls":["https://platform.minimax.cn/docs/guides/image-generation","https://platform.minimax.cn/docs/api-reference/image-generation-h3-generations","https://platform.minimax.cn/docs/api-reference/image-generation-h3-edits","https://platform.minimax.cn/docs/pricing/overview#图片"],"parameters":[{"name":"prompt","type":"string","label":"提示词","required":true,"maximum":32000,"widget":"textarea"},{"name":"size","type":"string","label":"输出尺寸"},{"name":"expectedImageCount","type":"integer","label":"输出张数","minimum":1,"maximum":10,"defaultValue":1},{"name":"options","type":"object","label":"生成设置","properties":[{"name":"aspectRatio","type":"string","label":"画面比例","choices":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"]},{"name":"aspect_ratio","type":"string","label":"原生宽高比"},{"name":"area","type":"string","label":"面积档位","choices":["1K","2K","4K"]},{"name":"output_format","type":"string","label":"输出格式","choices":["jpeg","jpg","png","webp"],"defaultValue":"jpeg"},{"name":"output_compression","type":"integer","label":"压缩质量","minimum":0,"maximum":100},{"name":"response_format","type":"string","label":"结果格式","choices":["url","b64_json"],"defaultValue":"url"},{"name":"aigc_watermark","type":"boolean","label":"可见 AIGC 水印"}]}],"rules":[],"presentation":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":1,"maxReferenceImages":16,"requiredInputs":["text","image"],"allowedInputs":["text","image"]}}',2,NOW(),'system'
+FROM DUAL WHERE @h3_image_inserted=1 AND @h3_image_id IS NOT NULL;
+
+INSERT INTO aid_ai_model_protocol_binding
+    (model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @h3_image_id,'text_to_image','minimax_h3_images','openai-image','{"code":"minimax_h3_images","enabled":true,"defaultBinding":true,"protocol":"openai-image","upstreamModel":"MiniMax-H3-Image","apiSuffix":"/v1/images/generations","billingMode":"SKU","capability":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":false,"supportsMultiImageInput":false,"minReferenceImages":0,"maxReferenceImages":0,"requiredInputs":["text"],"allowedInputs":["text"]},"presentation":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":false,"supportsMultiImageInput":false,"minReferenceImages":0,"maxReferenceImages":0,"requiredInputs":["text"],"allowedInputs":["text"]}}',0,NOW(),'system'
+FROM DUAL WHERE @h3_image_inserted=1 AND @h3_image_id IS NOT NULL
+UNION ALL
+SELECT @h3_image_id,'image_to_image','minimax_h3_images','openai-image','{"code":"minimax_h3_images","enabled":true,"defaultBinding":true,"protocol":"openai-image","upstreamModel":"MiniMax-H3-Image","apiSuffix":"/v1/images/edits","billingMode":"SKU","capability":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":1,"maxReferenceImages":16,"requiredInputs":["text","image"],"allowedInputs":["text","image"]},"presentation":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":1,"maxReferenceImages":16,"requiredInputs":["text","image"],"allowedInputs":["text","image"]}}',0,NOW(),'system'
+FROM DUAL WHERE @h3_image_inserted=1 AND @h3_image_id IS NOT NULL
+UNION ALL
+SELECT @h3_image_id,'image_edit','minimax_h3_images','openai-image','{"code":"minimax_h3_images","enabled":true,"defaultBinding":true,"protocol":"openai-image","upstreamModel":"MiniMax-H3-Image","apiSuffix":"/v1/images/edits","billingMode":"SKU","capability":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":1,"maxReferenceImages":16,"requiredInputs":["text","image"],"allowedInputs":["text","image"]},"presentation":{"supportsTextInput":true,"supportsSizePreset":true,"supportsAspectRatio":true,"aspectRatioOptions":["auto","1:1","16:9","9:16","4:3","3:4","3:2","2:3","21:9","9:21","3:1","1:3"],"defaultSizeCode":"4K","defaultSize":"4K","allowCustomWH":true,"customMinPixels":655360,"customMaxPixels":20000000,"sizeOptions":["1K","2K","4K","auto"],"defaultOutputCount":1,"maxOutputCount":10,"submitTimeoutSeconds":610,"referenceImageFormats":["jpeg","jpg","png","webp","heic","heif"],"referenceImageMaxFileSizeMb":64,"referenceImageMinDimensionPixels":128,"referenceImageMaxDimensionPixels":8192,"referenceImageMaxAspectRatio":4,"referenceImageMinAspectRatio":0.25,"supportsImageInput":true,"supportsMultiImageInput":true,"minReferenceImages":1,"maxReferenceImages":16,"requiredInputs":["text","image"],"allowedInputs":["text","image"]}}',0,NOW(),'system'
+FROM DUAL WHERE @h3_image_inserted=1 AND @h3_image_id IS NOT NULL;
+
+-- Reuse the application pools of the native Seedream image model for these three matching capabilities.
+SET @h3_image_pool_source = (SELECT m.id FROM aid_ai_model m
+    JOIN aid_ai_provider p ON p.id=m.provider_id AND p.provider_code='volcengine' AND p.del_flag='0'
+    WHERE m.model_code='doubao-seedream-5-0-pro-260628' AND m.del_flag='0' ORDER BY m.id LIMIT 1);
+INSERT INTO aid_ai_business_model_binding
+    (func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT b.func_code,@h3_image_id,b.capability_code,b.default_capability,b.sort_order+1,NOW(),'system'
+FROM aid_ai_business_model_binding b
+JOIN aid_ai_model_capability c ON c.model_id=@h3_image_id AND c.capability_code=b.capability_code
+WHERE @h3_image_inserted=1 AND b.model_id=@h3_image_pool_source;
+
+-- Match canvas and storyboard pools to the exact supported capability, with no new pool.
+INSERT INTO aid_ai_business_model_binding
+    (func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT requested.func_code,@h3_image_id,requested.capability_code,
+    IF(requested.capability_code='image_to_image' AND requested.func_code='main_storyboard_image',0,1),
+    120,NOW(),'system'
+FROM (
+    SELECT 'canvas.image.text_to_image' func_code,'text_to_image' capability_code
+    UNION ALL SELECT 'canvas.image.image_to_image','image_to_image'
+    UNION ALL SELECT 'canvas.image.touch_edit','image_edit'
+    UNION ALL SELECT 'main_storyboard_image','text_to_image'
+    UNION ALL SELECT 'main_storyboard_image','image_to_image'
+) requested
+JOIN aid_ai_model_func_config f ON f.func_code=requested.func_code AND f.del_flag='0'
+WHERE @h3_image_inserted=1
+  AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding b WHERE b.model_id=@h3_image_id
+    AND b.func_code=requested.func_code AND b.capability_code=requested.capability_code);
+
+UPDATE aid_ai_model_func_config f
+SET f.model_ids=JSON_ARRAY_APPEND(f.model_ids,'$',@h3_image_id)
+WHERE @h3_image_inserted=1 AND f.del_flag='0' AND JSON_VALID(f.model_ids)
+  AND EXISTS (SELECT 1 FROM aid_ai_business_model_binding b WHERE b.func_code=f.func_code AND b.model_id=@h3_image_id)
+  AND NOT JSON_CONTAINS(f.model_ids,CAST(@h3_image_id AS CHAR));
+
+INSERT INTO aid_provider_error_rule
+    (provider_code,model_code,rule_name,match_type,match_pattern,error_code,user_message,
+     priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3',@h3_image_code,e.name,e.kind,e.pattern,e.code,NULL,5,1,1,'system',NOW()
+FROM (
+    SELECT 'MiniMax H3 Image 审核' name,'CODE' kind,'1026,1027' pattern,'UPSTREAM_CONTENT_FILTERED' code
+    UNION ALL SELECT 'MiniMax H3 Image 鉴权','CODE','1004,2049','UPSTREAM_AUTH_INVALID'
+    UNION ALL SELECT 'MiniMax H3 Image 余额','CODE','1008,2053','PROVIDER_BALANCE_INSUFFICIENT'
+    UNION ALL SELECT 'MiniMax H3 Image 限流','CODE','1002,1041,1045,2045,2046,2047','UPSTREAM_RATE_LIMITED'
+    UNION ALL SELECT 'MiniMax H3 Image 参数','CODE','1042,1046,2013,2014','UPSTREAM_BAD_REQUEST'
+    UNION ALL SELECT 'MiniMax H3 Image 模型权限','CODE','2022,2061,2068,2069','UPSTREAM_MODEL_ACCESS_DENIED'
+    UNION ALL SELECT 'MiniMax H3 Image 超时','CODE','1001,2066','UPSTREAM_TIMEOUT'
+    UNION ALL SELECT 'MiniMax H3 Image 上游异常','CODE','1000,1024,1033,2064','UPSTREAM_SERVER_ERROR'
+    UNION ALL SELECT 'MiniMax H3 Image 鉴权失败','HTTP_STATUS','401','UPSTREAM_AUTH_INVALID'
+    UNION ALL SELECT 'MiniMax H3 Image 计费拒绝','HTTP_STATUS','402','PROVIDER_BALANCE_INSUFFICIENT'
+    UNION ALL SELECT 'MiniMax H3 Image 请求错误','HTTP_STATUS','400','UPSTREAM_BAD_REQUEST'
+    UNION ALL SELECT 'MiniMax H3 Image 请求受限','HTTP_STATUS','429','UPSTREAM_RATE_LIMITED'
+) e
+WHERE @h3_image_inserted=1;
+
+COMMIT;
+-- END MiniMax H3 Image catalog
+
+-- MiniMax H3 standard frame modes accept the official fixed adaptive ratio.
+START TRANSACTION;
+UPDATE aid_ai_model_capability c
+JOIN aid_ai_model m ON m.id=c.model_id AND m.del_flag='0' AND BINARY m.real_model_code=BINARY 'MiniMax-H3'
+JOIN aid_ai_provider p ON p.id=m.provider_id AND p.provider_code='minimax_h3' AND p.del_flag='0'
+SET c.definition_json=JSON_SET(c.definition_json,'$.presentation.supportsAspectRatio',CAST('true' AS JSON)),
+    c.update_time=NOW(),c.update_by='system'
+WHERE c.capability_code IN ('image_to_video','last_frame_to_video','start_end_to_video')
+  AND JSON_UNQUOTE(JSON_EXTRACT(c.definition_json,'$.presentation.supportsAspectRatio'))='false'
+  AND EXISTS (SELECT 1 FROM aid_ai_model_protocol_binding b WHERE b.model_id=c.model_id
+       AND b.capability_code=c.capability_code AND b.protocol='minimax-h3-video'
+       AND (JSON_EXTRACT(b.definition_json,'$.capability.videoAspectRatioMode') IS NULL
+       OR JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.videoAspectRatioMode'))='FOLLOW_INPUT')
+  AND JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.sceneRules.imageToVideo.aspectRatioFollowInput'))='true'
+       AND JSON_LENGTH(JSON_EXTRACT(b.definition_json,'$.capability.aspectRatioOptions'))=1
+       AND JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.aspectRatioOptions[0]'))='adaptive');
+
+UPDATE aid_ai_model_protocol_binding b
+JOIN aid_ai_model m ON m.id=b.model_id AND m.del_flag='0' AND BINARY m.real_model_code=BINARY 'MiniMax-H3'
+JOIN aid_ai_provider p ON p.id=m.provider_id AND p.provider_code='minimax_h3' AND p.del_flag='0'
+SET b.definition_json=JSON_SET(b.definition_json,
+    '$.capability.supportsAspectRatio',CAST('true' AS JSON),
+    '$.capability.videoAspectRatioMode','FOLLOW_INPUT',
+    '$.presentation.supportsAspectRatio',CAST('true' AS JSON)),
+    b.update_time=NOW(),b.update_by='system'
+WHERE b.capability_code IN ('image_to_video','last_frame_to_video','start_end_to_video')
+  AND b.protocol='minimax-h3-video'
+  AND (JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.supportsAspectRatio'))='false'
+       OR JSON_EXTRACT(b.definition_json,'$.capability.videoAspectRatioMode') IS NULL)
+  AND (JSON_EXTRACT(b.definition_json,'$.capability.videoAspectRatioMode') IS NULL
+       OR JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.videoAspectRatioMode'))='FOLLOW_INPUT')
+  AND JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.sceneRules.imageToVideo.aspectRatioFollowInput'))='true'
+  AND JSON_LENGTH(JSON_EXTRACT(b.definition_json,'$.capability.aspectRatioOptions'))=1
+  AND JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.capability.aspectRatioOptions[0]'))='adaptive';
+COMMIT;
+
+-- MiniMax H3 official controls, image stream, promotion, regeneration and prompt enhancement.
+START TRANSACTION;
+SET @h3_official_provider := (SELECT p.id FROM aid_ai_provider p
+ WHERE p.provider_code='minimax_h3' AND p.del_flag='0' ORDER BY p.id LIMIT 1);
+SET @h3_official_video := (SELECT id FROM aid_ai_model WHERE provider_id=@h3_official_provider
+ AND BINARY model_code=BINARY 'MiniMax-H3' AND BINARY real_model_code=BINARY 'MiniMax-H3' AND del_flag='0');
+SET @h3_official_image := (SELECT id FROM aid_ai_model WHERE provider_id=@h3_official_provider
+ AND BINARY model_code=BINARY 'MiniMax-H3-Image' AND BINARY real_model_code=BINARY 'MiniMax-H3-Image' AND del_flag='0');
+
+UPDATE aid_ai_model_protocol_binding b
+JOIN aid_ai_model_capability c ON c.model_id=b.model_id AND c.capability_code=b.capability_code
+SET b.definition_json=JSON_SET(b.definition_json,
+ '$.capability.supportsAudio',CAST('true' AS JSON),
+ '$.capability.defaultAudio',CAST('true' AS JSON)),
+ b.update_time=NOW(),b.update_by='system'
+WHERE b.model_id=@h3_official_video AND b.protocol='minimax-h3-video' AND b.capability_code IN ('text_to_video','image_to_video','last_frame_to_video','start_end_to_video','reference_to_video')
+ AND JSON_SEARCH(c.definition_json,'one','audio',NULL,'$.parameters[*].name') IS NULL;
+
+UPDATE aid_ai_model_capability c
+SET c.definition_json=JSON_ARRAY_APPEND(c.definition_json,'$.parameters',
+ CAST('{"name":"audio","type":"boolean","label":"生成声音"}' AS JSON)),
+ c.update_time=NOW(),c.update_by='system'
+WHERE c.model_id=@h3_official_video AND c.capability_code IN ('text_to_video','image_to_video','last_frame_to_video','start_end_to_video','reference_to_video')
+ AND JSON_TYPE(JSON_EXTRACT(c.definition_json,'$.parameters'))='ARRAY'
+ AND JSON_SEARCH(c.definition_json,'one','audio',NULL,'$.parameters[*].name') IS NULL
+ AND EXISTS (SELECT 1 FROM aid_ai_model_protocol_binding b WHERE b.model_id=c.model_id
+    AND b.capability_code=c.capability_code AND b.protocol='minimax-h3-video');
+
+UPDATE aid_ai_model_capability c
+SET c.definition_json=JSON_ARRAY_APPEND(c.definition_json,
+ REPLACE(JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','options',NULL,'$.parameters[*].name')),'.name','.properties'),
+ CAST('{"name":"aigc_watermark","type":"boolean","label":"AIGC 水印"}' AS JSON)),c.update_time=NOW(),c.update_by='system'
+WHERE c.model_id=@h3_official_video AND c.capability_code IN ('text_to_video','image_to_video','last_frame_to_video','start_end_to_video','reference_to_video')
+ AND JSON_SEARCH(c.definition_json,'one','options',NULL,'$.parameters[*].name') IS NOT NULL
+ AND JSON_SEARCH(c.definition_json,'one','aigc_watermark',NULL,'$.parameters[*].properties[*].name') IS NULL;
+
+UPDATE aid_ai_model_capability c
+SET c.definition_json=JSON_ARRAY_APPEND(c.definition_json,
+ REPLACE(JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','options',NULL,'$.parameters[*].name')),'.name','.properties'),
+ CAST('{"name":"response_format","type":"string","label":"上游任务响应格式","choices":["task","flat"]}' AS JSON)),
+ c.update_time=NOW(),c.update_by='system'
+WHERE c.model_id=@h3_official_video AND c.capability_code IN ('text_to_video','image_to_video','last_frame_to_video','start_end_to_video','reference_to_video')
+ AND JSON_SEARCH(c.definition_json,'one','options',NULL,'$.parameters[*].name') IS NOT NULL
+ AND JSON_SEARCH(c.definition_json,'one','response_format',NULL,'$.parameters[*].properties[*].name') IS NULL;
+
+UPDATE aid_ai_model_capability c
+SET c.definition_json=JSON_ARRAY_APPEND(c.definition_json,
+ REPLACE(JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','options',NULL,'$.parameters[*].name')),'.name','.properties'),
+ CAST('{"name":"stream","type":"boolean","label":"流式出图"}' AS JSON)),c.update_time=NOW(),c.update_by='system'
+WHERE c.model_id=@h3_official_image AND c.capability_code IN ('text_to_image','image_to_image','image_edit')
+ AND JSON_SEARCH(c.definition_json,'one','options',NULL,'$.parameters[*].name') IS NOT NULL
+ AND JSON_SEARCH(c.definition_json,'one','stream',NULL,'$.parameters[*].properties[*].name') IS NULL;
+
+SET @h3_4k_promo = '{"skuCode":"MINIMAX_H3_IMAGE_TOKEN_4K_PROMO","skuName":"MiniMax H3 Image 4K 限时五折","enabled":true,"priority":5,"meterType":"TOKEN","match":{"miniMaxDeliveredImagePixelsMin":16600000},"inputPricePerMillion":5,"imageRequestTextInputPricePerMillion":7.5,"outputPricePerMillion":12.5}';
+UPDATE aid_ai_model
+SET billing_rule_json=JSON_ARRAY_APPEND(billing_rule_json,'$.skus',CAST(@h3_4k_promo AS JSON)),
+ billing_version=COALESCE(billing_version,1)+1,update_time=NOW(),update_by='system'
+WHERE id=@h3_official_image AND JSON_VALID(billing_rule_json)
+ AND JSON_SEARCH(billing_rule_json,'one','MINIMAX_H3_IMAGE_TOKEN',NULL,'$.skus[*].skuCode') IS NOT NULL
+ AND JSON_SEARCH(billing_rule_json,'one','MINIMAX_H3_IMAGE_TOKEN_4K_PROMO',NULL,'$.skus[*].skuCode') IS NULL;
+
+UPDATE aid_ai_model_protocol_binding b
+SET b.definition_json=JSON_ARRAY_APPEND(b.definition_json,'$.billingRule.skus',CAST(@h3_4k_promo AS JSON)),
+ b.update_time=NOW(),b.update_by='system'
+WHERE b.model_id=@h3_official_image AND b.protocol='openai-image'
+ AND JSON_SEARCH(b.definition_json,'one','MINIMAX_H3_IMAGE_TOKEN',NULL,'$.billingRule.skus[*].skuCode') IS NOT NULL
+ AND JSON_SEARCH(b.definition_json,'one','MINIMAX_H3_IMAGE_TOKEN_4K_PROMO',NULL,'$.billingRule.skus[*].skuCode') IS NULL;
+
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @h3_official_video,'video_enhance','video_enhance','{"code":"video_enhance","label":"H3 成片再生成","generateMode":"video_enhance","enabled":true,"defaultCapability":false,"evidenceStatus":"OFFICIAL","sourceUrls":["https://platform.minimax.cn/docs/api-reference/video-generation-v2-regeneration"],"parameters":[{"name":"audio","type":"boolean","label":"生成声音"},{"name":"options","type":"object","label":"再生成设置","properties":[{"name":"resolution","type":"string","label":"目标分辨率","choices":["2K"],"defaultValue":"2K"},{"name":"sourceTaskId","type":"string","label":"源视频任务编号"},{"name":"regenerationMode","type":"string","label":"再生成方式","choices":["base_video","source_task"],"defaultValue":"base_video"},{"name":"aigc_watermark","type":"boolean","label":"AIGC 水印"}]}],"rules":[],"presentation":{"requiresConfiguredBilling":true,"supportsSizePreset":true,"sizeOptions":["2K"],"defaultSize":"2K","defaultSizeCode":"2K","supportsDuration":false,"supportsTextInput":false,"supportsAspectRatio":false,"supportsAudio":true,"supportsVideoInput":true,"supportsImageInput":false,"minReferenceVideos":0,"maxReferenceVideos":1,"referenceVideoFormats":["mp4","mov"],"referenceVideoMinDurationSeconds":4,"referenceVideoMaxDurationSeconds":15,"allowedInputs":["video"],"requiredInputs":[]}}',70,NOW(),'system'
+WHERE @h3_official_video IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_capability
+ WHERE model_id=@h3_official_video AND capability_code='video_enhance');
+INSERT INTO aid_ai_model_protocol_binding(model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @h3_official_video,'video_enhance','minimax_h3_regenerate','minimax-h3-regeneration','{"code":"minimax_h3_regenerate","enabled":true,"defaultBinding":true,"protocol":"minimax-h3-regeneration","upstreamModel":"MiniMax-H3","apiSuffix":"/v2/video_regeneration","billingMode":"SKU","capability":{"requiresConfiguredBilling":true,"supportsSizePreset":true,"sizeOptions":["2K"],"defaultSize":"2K","defaultSizeCode":"2K","supportsDuration":false,"supportsTextInput":false,"supportsAspectRatio":false,"supportsAudio":true,"supportsVideoInput":true,"supportsImageInput":false,"minReferenceVideos":0,"maxReferenceVideos":1,"referenceVideoFormats":["mp4","mov"],"referenceVideoMinDurationSeconds":4,"referenceVideoMaxDurationSeconds":15,"allowedInputs":["video"],"requiredInputs":[]},"presentation":{"requiresConfiguredBilling":true,"supportsSizePreset":true,"sizeOptions":["2K"],"defaultSize":"2K","defaultSizeCode":"2K","supportsDuration":false,"supportsTextInput":false,"supportsAspectRatio":false,"supportsAudio":true,"supportsVideoInput":true,"supportsImageInput":false,"minReferenceVideos":0,"maxReferenceVideos":1,"referenceVideoFormats":["mp4","mov"],"referenceVideoMinDurationSeconds":4,"referenceVideoMaxDurationSeconds":15,"allowedInputs":["video"],"requiredInputs":[]},"billingRule":{"mode":"SKU","meterType":"PER_SECOND","chargeType":"VIDEO","priceCurrency":"CNY","preHold":true,"matchStrategy":"FIRST_HIT","params":[],"skus":[{"skuCode":"MINIMAX_H3_REGENERATION_2K","skuName":"MiniMax H3 768P 再生成 2K","enabled":true,"priority":10,"meterType":"PER_SECOND","match":{"resolution":"2K"},"price":1.2,"pricePerSecond":0.3,"inputPricing":{"image":{"unitPrice":0.15,"freeCount":5,"maxCount":9},"video":{"unitPrice":0.3,"maxSeconds":15,"maxCount":3}}}],"settleRule":{"settleMode":"REFUND_ONLY","usageSource":"PROVIDER_USAGE","allowRefund":true,"allowExtraCharge":false}},"taskQuerySuffix":"/v2/query/video_generation?task_id={taskId}"}',0,NOW(),'system'
+WHERE @h3_official_video IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_protocol_binding
+ WHERE model_id=@h3_official_video AND capability_code='video_enhance' AND binding_code='minimax_h3_regenerate');
+
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT f.func_code,@h3_official_video,'video_enhance',1,120,NOW(),'system' FROM aid_ai_model_func_config f
+WHERE f.func_code='video_enhance' AND f.del_flag='0' AND @h3_official_video IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding rel
+  WHERE rel.func_code=f.func_code AND rel.model_id=@h3_official_video AND rel.capability_code='video_enhance');
+UPDATE aid_ai_model_func_config
+SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@h3_official_video)
+WHERE func_code='video_enhance' AND del_flag='0' AND @h3_official_video IS NOT NULL
+ AND NOT JSON_CONTAINS(model_ids,CAST(@h3_official_video AS CHAR));
+
+-- Context-IR is a separately metered text product. The protocol's model argument remains the generation model.
+INSERT INTO aid_ai_model(provider_id,model_code,real_model_code,model_name,model_type,generate_mode,
+ api_suffix,protocol,status,del_flag,create_time,create_by,billing_mode,billing_rule_json,
+ supports_text_input,supports_system_prompt,supports_image_input,supports_multi_image_input,
+ capability_json,capability_inited,official_price_url)
+SELECT @h3_official_provider,'H3-Image-Context-IR','H3-Image-Context-IR','MiniMax H3 图片提示词增强','text','text','/v1/h3_image_context_ir',
+ 'minimax-h3-context-ir','1','0',NOW(),'system','SKU','{"mode":"SKU","meterType":"TOKEN","chargeType":"TEXT","priceCurrency":"CNY","preHold":true,"matchStrategy":"FIRST_HIT","params":[],"skus":[{"skuCode":"MINIMAX_H3_IMAGE_CONTEXT_IR_TOKEN","skuName":"MiniMax H3 图片提示词增强","priority":10,"enabled":true,"meterType":"TOKEN","match":{},"inputPricePerMillion":15,"outputPricePerMillion":0}],"settleRule":{"settleMode":"DIRECT_SETTLE","usageSource":"PROVIDER_USAGE","allowRefund":true,"allowExtraCharge":true}}',1,0,1,1,'{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":16,"maxReferenceImages":16,"maxPromptCharacters":32000,"supportsVideoInput":false,"supportsAudioInput":false,"inputModalities":["text","image"],"allowedInputs":["text","image"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":64,"inputImageMinDimensionPixels":128,"inputImageMaxDimensionPixels":8192,"inputImageMinAspectRatio":0.25,"inputImageMaxAspectRatio":4}',1,'https://platform.minimax.cn/docs/pricing/overview'
+WHERE @h3_official_provider IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model WHERE model_code='H3-Image-Context-IR');
+SET @h3_image_ir_id := (SELECT id FROM aid_ai_model WHERE provider_id=@h3_official_provider AND model_code='H3-Image-Context-IR' AND del_flag='0');
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @h3_image_ir_id,'text','text','{"code":"text","label":"MiniMax H3 图片提示词增强","generateMode":"text","enabled":true,"defaultCapability":true,"evidenceStatus":"OFFICIAL","sourceUrls":["https://platform.minimax.cn/docs/api-reference/image-generation-h3-context-ir"],"parameters":[{"name":"prompt","type":"string","label":"提示词","maximum":32000,"widget":"textarea"},{"name":"options","type":"object","label":"增强设置","properties":[{"name":"size","type":"string","label":"输出宽高"},{"name":"aspect_ratio","type":"string","label":"宽高比"},{"name":"area","type":"string","label":"面积档","choices":["1K","2K","4K"]}]}],"rules":[],"presentation":{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":16,"maxReferenceImages":16,"maxPromptCharacters":32000,"supportsVideoInput":false,"supportsAudioInput":false,"inputModalities":["text","image"],"allowedInputs":["text","image"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":64,"inputImageMinDimensionPixels":128,"inputImageMaxDimensionPixels":8192,"inputImageMinAspectRatio":0.25,"inputImageMaxAspectRatio":4}}',0,NOW(),'system'
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_capability WHERE model_id=@h3_image_ir_id AND capability_code='text');
+INSERT INTO aid_ai_model_protocol_binding(model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @h3_image_ir_id,'text','minimax_h3_context_ir','minimax-h3-context-ir','{"code":"minimax_h3_context_ir","enabled":true,"defaultBinding":true,"protocol":"minimax-h3-context-ir","upstreamModel":"MiniMax-H3-Image","apiSuffix":"/v1/h3_image_context_ir","billingMode":"SKU","capability":{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":16,"maxReferenceImages":16,"maxPromptCharacters":32000,"supportsVideoInput":false,"supportsAudioInput":false,"inputModalities":["text","image"],"allowedInputs":["text","image"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":64,"inputImageMinDimensionPixels":128,"inputImageMaxDimensionPixels":8192,"inputImageMinAspectRatio":0.25,"inputImageMaxAspectRatio":4},"presentation":{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":16,"maxReferenceImages":16,"maxPromptCharacters":32000,"supportsVideoInput":false,"supportsAudioInput":false,"inputModalities":["text","image"],"allowedInputs":["text","image"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":64,"inputImageMinDimensionPixels":128,"inputImageMaxDimensionPixels":8192,"inputImageMinAspectRatio":0.25,"inputImageMaxAspectRatio":4}}',0,NOW(),'system'
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_protocol_binding
+ WHERE model_id=@h3_image_ir_id AND capability_code='text' AND binding_code='minimax_h3_context_ir');
+INSERT INTO aid_ai_model_func_config(func_name,func_code,model_type,generate_mode,model_ids,status,del_flag,create_time,create_by)
+SELECT 'MiniMax H3 图片提示词增强','canvas.prompt.optimize.image','text','text',JSON_ARRAY(@h3_image_ir_id),'0','0',NOW(),'system'
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.prompt.optimize.image');
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT f.func_code,@h3_image_ir_id,'text',1,100,NOW(),'system' FROM aid_ai_model_func_config f
+WHERE f.func_code='canvas.prompt.optimize.image' AND f.del_flag='0' AND @h3_image_ir_id IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding WHERE func_code=f.func_code AND model_id=@h3_image_ir_id AND capability_code='text');
+UPDATE aid_ai_model_func_config
+SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@h3_image_ir_id)
+WHERE func_code='canvas.prompt.optimize.image' AND del_flag='0' AND @h3_image_ir_id IS NOT NULL
+ AND NOT JSON_CONTAINS(model_ids,CAST(@h3_image_ir_id AS CHAR));
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 1','CODE','1004,2049','UPSTREAM_AUTH_INVALID',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1004,2049');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 2','CODE','1008,2053','PROVIDER_BALANCE_INSUFFICIENT',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1008,2053');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 3','CODE','1002,1041,1045,2045,2046,2047','UPSTREAM_RATE_LIMITED',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1002,1041,1045,2045,2046,2047');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 4','CODE','1026,1027','UPSTREAM_CONTENT_FILTERED',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1026,1027');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 5','CODE','1042,1046,2013,2014','UPSTREAM_BAD_REQUEST',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1042,1046,2013,2014');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 6','CODE','2022,2061,2068,2069','UPSTREAM_MODEL_ACCESS_DENIED',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='2022,2061,2068,2069');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 7','CODE','1001,2066','UPSTREAM_TIMEOUT',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1001,2066');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 8','CODE','1000,1024,1033,2064','UPSTREAM_SERVER_ERROR',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='CODE' AND match_pattern='1000,1024,1033,2064');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','H3-Image-Context-IR','MiniMax H3 图片提示词增强 9','HTTP_STATUS','404','UPSTREAM_MODEL_ACCESS_DENIED',NULL,5,1,1,'system',NOW()
+WHERE @h3_image_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='H3-Image-Context-IR' AND match_type='HTTP_STATUS' AND match_pattern='404');
+
+-- Context-IR is a separately metered text product. The protocol's model argument remains the generation model.
+INSERT INTO aid_ai_model(provider_id,model_code,real_model_code,model_name,model_type,generate_mode,
+ api_suffix,protocol,status,del_flag,create_time,create_by,billing_mode,billing_rule_json,
+ supports_text_input,supports_system_prompt,supports_image_input,supports_multi_image_input,
+ capability_json,capability_inited,official_price_url)
+SELECT @h3_official_provider,'MiniMax-H3-Context-IR','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强','text','text','/v2/h3_context_ir',
+ 'minimax-h3-context-ir','1','0',NOW(),'system','SKU','{"mode":"SKU","meterType":"TOKEN","chargeType":"TEXT","priceCurrency":"CNY","preHold":true,"matchStrategy":"FIRST_HIT","params":[],"skus":[{"skuCode":"MINIMAX_H3_VIDEO_CONTEXT_IR_TOKEN","skuName":"MiniMax H3 视频提示词增强","priority":10,"enabled":true,"meterType":"TOKEN","match":{},"inputPricePerMillion":5.8,"outputPricePerMillion":23}],"settleRule":{"settleMode":"DIRECT_SETTLE","usageSource":"PROVIDER_USAGE","allowRefund":true,"allowExtraCharge":true}}',1,0,1,1,'{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":9,"maxReferenceImages":9,"maxPromptCharacters":7000,"supportsVideoInput":true,"supportsAudioInput":true,"inputModalities":["text","image","video","audio"],"allowedInputs":["text","image","video","audio"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":30,"inputImageMinDimensionPixels":256,"inputImageMaxDimensionPixels":5760,"inputImageMinAspectRatio":0.4,"inputImageMaxAspectRatio":2.5,"maxInputVideos":3,"inputVideoFormats":["mp4","mov"],"maxInputVideoFileSizeMb":50,"minInputVideoDurationSeconds":2,"maxInputVideoDurationSeconds":15,"maxInputVideoTotalDurationSeconds":15,"inputVideoMinDimensionPixels":256,"inputVideoMaxDimensionPixels":5760,"inputVideoMinAspectRatio":0.4,"inputVideoMaxAspectRatio":2.5,"maxInputAudios":3,"inputAudioFormats":["wav","mp3"],"maxInputAudioFileSizeMb":15,"minInputAudioDurationSeconds":2,"maxInputAudioDurationSeconds":15,"maxInputAudioTotalDurationSeconds":15}',1,'https://platform.minimax.cn/docs/pricing/overview'
+WHERE @h3_official_provider IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model WHERE model_code='MiniMax-H3-Context-IR');
+SET @h3_video_ir_id := (SELECT id FROM aid_ai_model WHERE provider_id=@h3_official_provider AND model_code='MiniMax-H3-Context-IR' AND del_flag='0');
+INSERT INTO aid_ai_model_capability(model_id,capability_code,generate_mode,definition_json,sort_order,create_time,create_by)
+SELECT @h3_video_ir_id,'text','text','{"code":"text","label":"MiniMax H3 视频提示词增强","generateMode":"text","enabled":true,"defaultCapability":true,"evidenceStatus":"OFFICIAL","sourceUrls":["https://platform.minimax.cn/docs/api-reference/video-generation-v2-h3-context-ir"],"parameters":[{"name":"prompt","type":"string","label":"提示词","maximum":7000,"widget":"textarea"},{"name":"options","type":"object","label":"增强设置","properties":[{"name":"duration","type":"integer","label":"时长（秒）","minimum":4,"maximum":15,"defaultValue":5},{"name":"ratio","type":"string","label":"宽高比","choices":["adaptive","21:9","16:9","4:3","1:1","3:4","9:16"]},{"name":"frameMode","type":"string","label":"参考方式","choices":["reference","first","last","first_last"],"defaultValue":"reference"}]}],"rules":[],"presentation":{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":9,"maxReferenceImages":9,"maxPromptCharacters":7000,"supportsVideoInput":true,"supportsAudioInput":true,"inputModalities":["text","image","video","audio"],"allowedInputs":["text","image","video","audio"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":30,"inputImageMinDimensionPixels":256,"inputImageMaxDimensionPixels":5760,"inputImageMinAspectRatio":0.4,"inputImageMaxAspectRatio":2.5,"maxInputVideos":3,"inputVideoFormats":["mp4","mov"],"maxInputVideoFileSizeMb":50,"minInputVideoDurationSeconds":2,"maxInputVideoDurationSeconds":15,"maxInputVideoTotalDurationSeconds":15,"inputVideoMinDimensionPixels":256,"inputVideoMaxDimensionPixels":5760,"inputVideoMinAspectRatio":0.4,"inputVideoMaxAspectRatio":2.5,"maxInputAudios":3,"inputAudioFormats":["wav","mp3"],"maxInputAudioFileSizeMb":15,"minInputAudioDurationSeconds":2,"maxInputAudioDurationSeconds":15,"maxInputAudioTotalDurationSeconds":15}}',0,NOW(),'system'
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_capability WHERE model_id=@h3_video_ir_id AND capability_code='text');
+INSERT INTO aid_ai_model_protocol_binding(model_id,capability_code,binding_code,protocol,definition_json,sort_order,create_time,create_by)
+SELECT @h3_video_ir_id,'text','minimax_h3_context_ir','minimax-h3-context-ir','{"code":"minimax_h3_context_ir","enabled":true,"defaultBinding":true,"protocol":"minimax-h3-context-ir","upstreamModel":"MiniMax-H3","apiSuffix":"/v2/h3_context_ir","billingMode":"SKU","capability":{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":9,"maxReferenceImages":9,"maxPromptCharacters":7000,"supportsVideoInput":true,"supportsAudioInput":true,"inputModalities":["text","image","video","audio"],"allowedInputs":["text","image","video","audio"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":30,"inputImageMinDimensionPixels":256,"inputImageMaxDimensionPixels":5760,"inputImageMinAspectRatio":0.4,"inputImageMaxAspectRatio":2.5,"maxInputVideos":3,"inputVideoFormats":["mp4","mov"],"maxInputVideoFileSizeMb":50,"minInputVideoDurationSeconds":2,"maxInputVideoDurationSeconds":15,"maxInputVideoTotalDurationSeconds":15,"inputVideoMinDimensionPixels":256,"inputVideoMaxDimensionPixels":5760,"inputVideoMinAspectRatio":0.4,"inputVideoMaxAspectRatio":2.5,"maxInputAudios":3,"inputAudioFormats":["wav","mp3"],"maxInputAudioFileSizeMb":15,"minInputAudioDurationSeconds":2,"maxInputAudioDurationSeconds":15,"maxInputAudioTotalDurationSeconds":15},"presentation":{"supportsTextInput":true,"supportsSystemPrompt":false,"supportsImageInput":true,"supportsMultiImageInput":true,"maxInputImages":9,"maxReferenceImages":9,"maxPromptCharacters":7000,"supportsVideoInput":true,"supportsAudioInput":true,"inputModalities":["text","image","video","audio"],"allowedInputs":["text","image","video","audio"],"requiredInputs":["text"],"inputImageFormats":["jpg","jpeg","png","webp","heic","heif"],"maxInputImageFileSizeMb":30,"inputImageMinDimensionPixels":256,"inputImageMaxDimensionPixels":5760,"inputImageMinAspectRatio":0.4,"inputImageMaxAspectRatio":2.5,"maxInputVideos":3,"inputVideoFormats":["mp4","mov"],"maxInputVideoFileSizeMb":50,"minInputVideoDurationSeconds":2,"maxInputVideoDurationSeconds":15,"maxInputVideoTotalDurationSeconds":15,"inputVideoMinDimensionPixels":256,"inputVideoMaxDimensionPixels":5760,"inputVideoMinAspectRatio":0.4,"inputVideoMaxAspectRatio":2.5,"maxInputAudios":3,"inputAudioFormats":["wav","mp3"],"maxInputAudioFileSizeMb":15,"minInputAudioDurationSeconds":2,"maxInputAudioDurationSeconds":15,"maxInputAudioTotalDurationSeconds":15},"taskQuerySuffix":"/v2/query/video_generation?task_id={taskId}"}',0,NOW(),'system'
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_protocol_binding
+ WHERE model_id=@h3_video_ir_id AND capability_code='text' AND binding_code='minimax_h3_context_ir');
+INSERT INTO aid_ai_model_func_config(func_name,func_code,model_type,generate_mode,model_ids,status,del_flag,create_time,create_by)
+SELECT 'MiniMax H3 视频提示词增强','canvas.prompt.optimize.video','text','text',JSON_ARRAY(@h3_video_ir_id),'0','0',NOW(),'system'
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_ai_model_func_config WHERE func_code='canvas.prompt.optimize.video');
+INSERT INTO aid_ai_business_model_binding(func_code,model_id,capability_code,default_capability,sort_order,create_time,create_by)
+SELECT f.func_code,@h3_video_ir_id,'text',1,100,NOW(),'system' FROM aid_ai_model_func_config f
+WHERE f.func_code='canvas.prompt.optimize.video' AND f.del_flag='0' AND @h3_video_ir_id IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM aid_ai_business_model_binding WHERE func_code=f.func_code AND model_id=@h3_video_ir_id AND capability_code='text');
+UPDATE aid_ai_model_func_config
+SET model_ids=JSON_ARRAY_APPEND(model_ids,'$',@h3_video_ir_id)
+WHERE func_code='canvas.prompt.optimize.video' AND del_flag='0' AND @h3_video_ir_id IS NOT NULL
+ AND NOT JSON_CONTAINS(model_ids,CAST(@h3_video_ir_id AS CHAR));
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 1','CODE','1004,2049','UPSTREAM_AUTH_INVALID',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1004,2049');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 2','CODE','1008,2053','PROVIDER_BALANCE_INSUFFICIENT',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1008,2053');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 3','CODE','1002,1041,1045,2045,2046,2047','UPSTREAM_RATE_LIMITED',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1002,1041,1045,2045,2046,2047');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 4','CODE','1026,1027','UPSTREAM_CONTENT_FILTERED',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1026,1027');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 5','CODE','1042,1046,2013,2014','UPSTREAM_BAD_REQUEST',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1042,1046,2013,2014');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 6','CODE','2022,2061,2068,2069','UPSTREAM_MODEL_ACCESS_DENIED',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='2022,2061,2068,2069');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 7','CODE','1001,2066','UPSTREAM_TIMEOUT',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1001,2066');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 8','CODE','1000,1024,1033,2064','UPSTREAM_SERVER_ERROR',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='CODE' AND match_pattern='1000,1024,1033,2064');
+INSERT INTO aid_provider_error_rule(provider_code,model_code,rule_name,match_type,match_pattern,
+ error_code,user_message,priority,enabled,is_builtin,create_by,create_time)
+SELECT 'minimax_h3','MiniMax-H3-Context-IR','MiniMax H3 视频提示词增强 9','HTTP_STATUS','404','UPSTREAM_MODEL_ACCESS_DENIED',NULL,5,1,1,'system',NOW()
+WHERE @h3_video_ir_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM aid_provider_error_rule
+ WHERE provider_code='minimax_h3' AND model_code='MiniMax-H3-Context-IR' AND match_type='HTTP_STATUS' AND match_pattern='404');
+COMMIT;
+
+
+-- GPT Image 2.5 / 2.6：为标准文生图与图生图补齐输出画幅。
+-- 仅替换已识别的默认尺寸组合，保留自定义尺寸、路由、业务绑定和价格。
+START TRANSACTION;
+SET @aid_image_base := JSON_ARRAY('1024x1024','1536x1024','1024x1536');
+SET @aid_image_wide := JSON_ARRAY('1536x864','864x1536');
+SET @aid_image_portrait := JSON_ARRAY(
+  '1152x864','864x1152','1120x896','896x1120','1568x672','672x1568'
+);
+SET @aid_image_high := JSON_ARRAY('2048x1152','1152x2048','3840x2160','2160x3840');
+SET @aid_image_old_ratios := JSON_ARRAY('1:1','3:2','2:3','16:9','9:16');
+SET @aid_image_ratios := JSON_ARRAY('1:1','4:3','3:4','3:2','2:3','5:4','4:5','16:9','9:16','21:9','9:21');
+SET @aid_image_old_25 := JSON_ARRAY(
+  'auto','1024x1024','1536x1024','1024x1536','1536x864','864x1536',
+  '2048x2048','2048x1152','3840x2160','2160x3840'
+);
+SET @aid_image_old_26 := JSON_MERGE(
+  CAST(@aid_image_base AS JSON),CAST(@aid_image_wide AS JSON),
+  JSON_ARRAY('2048x2048'),CAST(@aid_image_high AS JSON)
+);
+SET @aid_image_old_flare := JSON_REMOVE(CAST(@aid_image_old_26 AS JSON),'$[5]');
+SET @aid_image_new_25 := JSON_MERGE(CAST(@aid_image_old_25 AS JSON),
+  CAST(@aid_image_portrait AS JSON),JSON_ARRAY('1152x2048'));
+SET @aid_image_new_sunburst := JSON_MERGE(CAST(@aid_image_old_26 AS JSON),CAST(@aid_image_portrait AS JSON));
+SET @aid_image_new_flare := JSON_MERGE(CAST(@aid_image_old_flare AS JSON),CAST(@aid_image_portrait AS JSON));
+
+DROP TEMPORARY TABLE IF EXISTS tmp_aid_gpt_image_shapes;
+CREATE TEMPORARY TABLE tmp_aid_gpt_image_shapes (
+  model_id BIGINT NOT NULL PRIMARY KEY,
+  old_sizes JSON NOT NULL,
+  prior_sizes JSON NOT NULL,
+  new_sizes JSON NOT NULL
+);
+
+INSERT INTO tmp_aid_gpt_image_shapes (model_id,old_sizes,prior_sizes,new_sizes)
+SELECT m.id,
+  IF(m.real_model_code LIKE 'gpt-image-2.5-%',@aid_image_old_25,@aid_image_base),
+  CASE m.real_model_code
+    WHEN 'gpt-image-2.6-flare' THEN @aid_image_old_flare
+    WHEN 'gpt-image-2.6-sunburst' THEN @aid_image_old_26
+    ELSE @aid_image_old_25
+  END,
+  CASE m.real_model_code
+    WHEN 'gpt-image-2.6-flare' THEN @aid_image_new_flare
+    WHEN 'gpt-image-2.6-sunburst' THEN @aid_image_new_sunburst
+    ELSE @aid_image_new_25
+  END
+FROM aid_ai_model m
+JOIN aid_ai_provider p ON p.id=m.provider_id AND p.del_flag='0'
+WHERE m.del_flag='0' AND m.model_type='image'
+  AND m.real_model_code IN ('gpt-image-2.5-flare','gpt-image-2.5-sunburst','gpt-image-2.6-flare','gpt-image-2.6-sunburst')
+  AND p.provider_code='openai' AND p.provider_category='OFFICIAL' AND m.model_code=m.real_model_code
+  AND JSON_VALID(m.capability_json)=1
+  AND (
+    JSON_EXTRACT(m.capability_json,'$.aspectRatioOptions') IS NULL
+    OR JSON_EXTRACT(m.capability_json,'$.aspectRatioOptions')=CAST(@aid_image_old_ratios AS JSON)
+    OR JSON_EXTRACT(m.capability_json,'$.aspectRatioOptions')=CAST(@aid_image_ratios AS JSON)
+  );
+
+UPDATE aid_ai_model m
+JOIN tmp_aid_gpt_image_shapes s ON s.model_id=m.id
+SET m.capability_json=JSON_REPLACE(
+      JSON_SET(m.capability_json,'$.sizeOptions',s.new_sizes),
+      '$.aspectRatioOptions',CAST(@aid_image_ratios AS JSON)
+    ),
+    m.config_version=COALESCE(m.config_version,0)+1
+WHERE (JSON_EXTRACT(m.capability_json,'$.sizeOptions')=s.old_sizes OR JSON_EXTRACT(m.capability_json,'$.sizeOptions')=s.prior_sizes)
+  AND JSON_EXTRACT(m.capability_json,'$.sizeOptions')<>s.new_sizes;
+SET @aid_image_updated_models := ROW_COUNT();
+
+-- 参数和展示白名单同步，保留其他参数、校验规则与各模式的开关。
+UPDATE aid_ai_model_capability c
+JOIN tmp_aid_gpt_image_shapes s ON s.model_id=c.model_id
+JOIN aid_ai_model m ON m.id=c.model_id
+SET c.definition_json=JSON_REPLACE(
+  JSON_SET(
+    c.definition_json,
+    REPLACE(JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','size',NULL,'$.parameters[*].name')),'.name','.choices'),
+    s.new_sizes
+  ),
+  '$.presentation.sizeOptions',s.new_sizes,
+  '$.presentation.aspectRatioOptions',CAST(@aid_image_ratios AS JSON),
+  COALESCE(REPLACE(
+    JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','aspectRatio',NULL,'$.parameters[*].properties[*].name')),'.name','.choices'
+  ),'$.presentation.aspectRatioOptions'),CAST(@aid_image_ratios AS JSON)
+)
+WHERE c.capability_code IN ('text_to_image','image_to_image')
+  AND JSON_EXTRACT(m.capability_json,'$.sizeOptions')=s.new_sizes
+  AND JSON_VALID(c.definition_json)=1
+  AND JSON_LENGTH(JSON_SEARCH(c.definition_json,'all','size',NULL,'$.parameters[*].name'))=1
+  AND (JSON_EXTRACT(c.definition_json,REPLACE(
+    JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','size',NULL,'$.parameters[*].name')),'.name','.choices'
+  ))=s.old_sizes OR JSON_EXTRACT(c.definition_json,REPLACE(
+    JSON_UNQUOTE(JSON_SEARCH(c.definition_json,'one','size',NULL,'$.parameters[*].name')),'.name','.choices'
+  ))=s.prior_sizes)
+  AND (JSON_EXTRACT(c.definition_json,'$.presentation.sizeOptions') IS NULL
+    OR (JSON_EXTRACT(c.definition_json,'$.presentation.sizeOptions')=s.old_sizes OR JSON_EXTRACT(c.definition_json,'$.presentation.sizeOptions')=s.prior_sizes OR JSON_EXTRACT(c.definition_json,'$.presentation.sizeOptions')=s.new_sizes));
+SET @aid_image_updated_capabilities := ROW_COUNT();
+
+UPDATE aid_ai_model_protocol_binding b
+JOIN tmp_aid_gpt_image_shapes s ON s.model_id=b.model_id
+JOIN aid_ai_model m ON m.id=b.model_id
+SET b.definition_json=JSON_REPLACE(
+  JSON_SET(b.definition_json,'$.capability.sizeOptions',s.new_sizes),
+  '$.presentation.sizeOptions',s.new_sizes,
+  '$.capability.aspectRatioOptions',CAST(@aid_image_ratios AS JSON),
+  '$.presentation.aspectRatioOptions',CAST(@aid_image_ratios AS JSON)
+)
+WHERE b.capability_code IN ('text_to_image','image_to_image')
+  AND b.protocol='openai-image'
+  AND JSON_EXTRACT(m.capability_json,'$.sizeOptions')=s.new_sizes
+  AND JSON_VALID(b.definition_json)=1
+  AND JSON_UNQUOTE(JSON_EXTRACT(b.definition_json,'$.upstreamModel'))=m.real_model_code
+  AND (JSON_EXTRACT(b.definition_json,'$.capability.sizeOptions')=s.old_sizes OR JSON_EXTRACT(b.definition_json,'$.capability.sizeOptions')=s.prior_sizes)
+  AND (JSON_EXTRACT(b.definition_json,'$.presentation.sizeOptions') IS NULL
+    OR (JSON_EXTRACT(b.definition_json,'$.presentation.sizeOptions')=s.old_sizes OR JSON_EXTRACT(b.definition_json,'$.presentation.sizeOptions')=s.prior_sizes OR JSON_EXTRACT(b.definition_json,'$.presentation.sizeOptions')=s.new_sizes))
+  AND (JSON_EXTRACT(b.definition_json,'$.capability.aspectRatioOptions') IS NULL
+    OR JSON_EXTRACT(b.definition_json,'$.capability.aspectRatioOptions')=CAST(@aid_image_old_ratios AS JSON));
+SET @aid_image_updated_bindings := ROW_COUNT();
+
+DROP TEMPORARY TABLE tmp_aid_gpt_image_shapes;
 COMMIT;

@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { StudioCanvasPopover } from '@/components/studio/canvas/StudioCanvasPopover'
 import { StudioChromeIcon } from '@/components/studio/theme/StudioChromeIcon'
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
@@ -73,12 +75,14 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
       if (detail?.nodeId !== node.id) return
       setPanelOpen(false)
       openImageLighting(node.id)
+      requestStudioNodeToolFocus(node.id)
     }
     const handleOpenMultiAngle = (event: Event) => {
       const detail = (event as CustomEvent<{ nodeId?: string }>).detail
       if (detail?.nodeId !== node.id) return
       setPanelOpen(false)
       openImageMultiAngle(node.id)
+      requestStudioNodeToolFocus(node.id)
     }
     window.addEventListener('studio:open-image-tools', handleOpenTools)
     window.addEventListener('studio:open-image-lighting', handleOpenLighting)
@@ -89,10 +93,6 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
       window.removeEventListener('studio:open-image-multi-angle', handleOpenMultiAngle)
     }
   }, [node.id, openImageLighting, openImageMultiAngle, openToolsPanel])
-
-  const focusNode = useCallback((nodeId: string) => {
-    window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId } }))
-  }, [])
 
   const startHd = useCallback(() => {
     if (!node.data.mediaUrl) {
@@ -122,8 +122,8 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
     })
     addConnection({ source: node.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
     selectNodes([targetId])
-    window.requestAnimationFrame(() => focusNode(targetId))
-  }, [addConnection, addNode, focusNode, node, selectNodes])
+    window.requestAnimationFrame(() => requestStudioNodeToolFocus(targetId))
+  }, [addConnection, addNode, node, selectNodes])
 
   const startCrop = useCallback(() => {
     if (!node.data.mediaUrl) {
@@ -138,8 +138,8 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
       aspectRatio: 'original',
       rect: fullCropRect()
     })
-    window.requestAnimationFrame(() => focusNode(node.id))
-  }, [focusNode, node, openImageEditSession, selectNodes])
+    window.requestAnimationFrame(() => requestStudioNodeToolFocus(node.id))
+  }, [node, openImageEditSession, selectNodes])
 
   const describeImage = () => {
     const store = useStudioUiStore.getState()
@@ -155,7 +155,7 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
     }, { nodeId: source.id, role: 'source', kind: 'reference' })
     setPanelOpen(false)
     selectNodes([targetId])
-    window.requestAnimationFrame(() => focusNode(targetId))
+    window.requestAnimationFrame(() => requestStudioNodeToolFocus(targetId))
   }
 
   const startTouchEdit = useCallback(() => {
@@ -166,8 +166,8 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
     setPanelOpen(false)
     selectNodes([node.id])
     openTouchEditSession({ nodeId: node.id })
-    window.requestAnimationFrame(() => focusNode(node.id))
-  }, [focusNode, node, openTouchEditSession, selectNodes])
+    window.requestAnimationFrame(() => requestStudioNodeToolFocus(node.id))
+  }, [node, openTouchEditSession, selectNodes])
 
   const startLayerSplit = useCallback(() => {
     if (!node.data.mediaUrl) {
@@ -181,8 +181,8 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
     setPanelOpen(false)
     selectNodes([node.id])
     openLayerSplitSession({ nodeId: node.id })
-    window.requestAnimationFrame(() => focusNode(node.id))
-  }, [canvasRuntime, focusNode, node, openLayerSplitSession, selectNodes])
+    window.requestAnimationFrame(() => requestStudioNodeToolFocus(node.id))
+  }, [canvasRuntime, node, openLayerSplitSession, selectNodes])
 
   const startExpand = useCallback(() => {
     if (!node.data.mediaUrl) {
@@ -198,8 +198,8 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
       rect: initialExpandRect(),
       showGrid: false
     })
-    window.requestAnimationFrame(() => focusNode(node.id))
-  }, [focusNode, node, openImageEditSession, selectNodes])
+    window.requestAnimationFrame(() => requestStudioNodeToolFocus(node.id))
+  }, [node, openImageEditSession, selectNodes])
 
   const startMaskSession = useCallback((mode: 'erase' | 'repaint') => {
     if (!node.data.mediaUrl) {
@@ -217,6 +217,7 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
       brushSize: STUDIO_MASK_BRUSH_DEFAULT,
       repaintPrompt: mode === 'repaint' ? '' : undefined
     })
+    requestStudioNodeToolFocus(node.id)
   }, [node, openImageEditSession, selectNodes])
 
   const startMatting = useCallback(() => {
@@ -250,7 +251,7 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
       })
       addConnection({ source: node.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
       selectNodes([targetId])
-      window.requestAnimationFrame(() => focusNode(targetId))
+      window.requestAnimationFrame(() => requestStudioNodeToolFocus(targetId))
       try {
         const file = await removeImageBackgroundToFile(node.data.mediaUrl!, `${node.data.title}-matting`)
         const beforeUpload = useStudioUiStore.getState()
@@ -282,7 +283,7 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
         message.error(errorMessage)
       }
     }).catch(() => undefined)
-  }, [addConnection, addNode, canvasRuntime, focusNode, node, selectNodes])
+  }, [addConnection, addNode, canvasRuntime, node, selectNodes])
 
   const runAiTool = useCallback((key: StudioImageAiToolKind) => {
     if (key === 'hd') return startHd()
@@ -345,6 +346,7 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
         onClick={() => {
           setPanelOpen(false)
           openImageLighting(node.id)
+          requestStudioNodeToolFocus(node.id)
         }}
       />
       <StudioCanvasToolbarButton
@@ -356,6 +358,7 @@ export function StudioNodeMediaImageTools({ node }: { node: StudioCanvasNode }) 
         onClick={() => {
           setPanelOpen(false)
           openImageMultiAngle(node.id)
+          requestStudioNodeToolFocus(node.id)
         }}
       />
       <StudioStoryboardCompositionMenu node={node} />

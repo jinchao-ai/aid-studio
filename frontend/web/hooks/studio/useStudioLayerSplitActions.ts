@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { useCallback } from 'react'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/creation'
@@ -46,7 +48,7 @@ export function useStudioLayerSplitActions(sourceNode: StudioCanvasNode) {
   const closeLayerSplitSession = useStudioUiStore((state) => state.closeLayerSplitSession)
 
   const focusNode = useCallback((nodeId: string) => {
-    window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId } }))
+    requestStudioNodeToolFocus(nodeId)
   }, [])
 
   const startSplit = useCallback(async () => {

@@ -1,4 +1,4 @@
-import type { FitBounds, Rect } from '@xyflow/react'
+import type { FitBounds, Rect, SetCenter } from '@xyflow/react'
 import type { StudioCanvasNode, StudioGroup } from '@/types/studio'
 import { studioNodeDimensions } from '@/utils/studio/studioNodeLod'
 
@@ -26,6 +26,28 @@ export function resolveStudioNodeFocusBounds(
     width: dimensions.width,
     height: dimensions.height
   }
+}
+
+export const STUDIO_TOOL_VIEWPORT_ZOOM = 1
+
+export function centerStudioNodeForTool(setCenter: SetCenter, node: StudioCanvasNode, groups: StudioGroup[]) {
+  const bounds = resolveStudioNodeFocusBounds(node, groups)
+  const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : STUDIO_NODE_FOCUS_OPTIONS.duration
+  return setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom: STUDIO_TOOL_VIEWPORT_ZOOM, duration })
+}
+
+export function requestStudioNodeToolFocus(nodeId: string) {
+  window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId, purpose: 'tool' } }))
+}
+
+export function studioCanvasWorldNodes(nodes: StudioCanvasNode[], groups: StudioGroup[]) {
+  if (!groups.length) return nodes
+  const positions = new Map(groups.map(group => [group.id, group.position]))
+  return nodes.map(node => {
+    const parent = node.parentId ? positions.get(node.parentId) : undefined
+    if (!parent) return node
+    return { ...node, parentId: undefined, position: { x: node.position.x + parent.x, y: node.position.y + parent.y } }
+  })
 }
 
 export function findStudioNodeAtCanvasPosition(

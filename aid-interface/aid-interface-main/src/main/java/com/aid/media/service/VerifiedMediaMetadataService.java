@@ -3,6 +3,7 @@ package com.aid.media.service;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.aid.common.aid.oss.config.OssConfigManager;
+import com.aid.common.aid.oss.core.ManagedStorageResourceReader;
 import com.aid.common.aid.oss.core.OssTemplate;
 import com.aid.common.aid.oss.properties.OssProperties;
 import com.aid.common.aid.oss.util.MediaUrlResolver;
@@ -49,6 +50,7 @@ public class VerifiedMediaMetadataService {
     private final MpsConfigManager config;
     private final OssConfigManager ossConfig;
     private final OssTemplate ossTemplate;
+    private final ManagedStorageResourceReader managedStorageReader;
 
     /** Exact active storage base only; external-image allowlists do not grant private-network trust. */
     public boolean isConfiguredStorageUrl(String source) {
@@ -181,7 +183,7 @@ public class VerifiedMediaMetadataService {
         }
     }
 
-    /** 只读取已登记本站对象；本地存储走规范化真实路径，远端继续固定公网DNS。 */
+    /** 本地走规范化真实路径，已登记的远端源素材优先走受管对象存储读取。 */
     public byte[] readTrustedBytes(String source,int maxBytes) {
         if(!urls.isSiteImageUrl(source)||maxBytes<=0||maxBytes>384*1024*1024)throw new ServiceException("本站素材地址或体积限制无效");
         try {
@@ -190,7 +192,11 @@ public class VerifiedMediaMetadataService {
                 long length=Files.size(local);if(length<=0||length>maxBytes)throw new ServiceException("素材为空或过大");
                 return Files.readAllBytes(local);
             }
-            return com.aid.tokendance.security.TokenDancePublicMediaDownloader.download(urls.toFullUrl(source),5000,180000,maxBytes);
+            var managed = managedStorageReader.read(source, maxBytes, CONNECT_TIMEOUT_MILLIS);
+            if (managed.truncated()) throw new ServiceException("素材文件过大");
+            if (managed.bytes().length > 0) return managed.bytes();
+            return com.aid.tokendance.security.TokenDancePublicMediaDownloader.download(
+                    urls.toFullUrl(source), CONNECT_TIMEOUT_MILLIS, 180000, maxBytes);
         }catch(java.io.IOException invalid){throw new ServiceException("本站素材读取失败");}
     }
 

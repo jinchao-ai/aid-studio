@@ -99,6 +99,7 @@ export function importStudioCanvasDropFile(
       canvasTransient: true,
       mediaUrl: localPreviewUrl,
       mediaKind,
+      ...(dropKind === 'image' || dropKind === 'video' ? { composerHidden: true } : {}),
       resultSummary: '正在导入素材',
       localPreviewUrl,
       finalizeUpload: async () => {

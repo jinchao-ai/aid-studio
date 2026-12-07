@@ -25,6 +25,9 @@ public final class OfficialAudioInputService {
 
     public Map<String,Object> prepare(AiModelConfigVo config,MediaAudioGenerateRequest request,
                                       OfficialAudioContractRegistry.Plan plan,boolean verify) {
+        if (SeedAudioArkRequest.VENDOR.equals(plan.vendor())) {
+            return SeedAudioArkRequest.billing(plan, metadata, verify);
+        }
         Map<String,Object> input=new LinkedHashMap<>();
         Map<String,Object> body=plan.body();
         input.put("operation",plan.operation());

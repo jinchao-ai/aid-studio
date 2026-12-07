@@ -80,8 +80,8 @@ import {
 import { studioVideoAudioToolDefinition } from '@/utils/studio/studioVideoAudioTool'
 import { tidyStudioCanvasNodes } from '@/utils/studio/studioCanvasTidy'
 import { canConnectStudioNodes, studioConnectedVideoDisabledReason, studioManualNodeConnectionDisabledReason } from '@/utils/studio/studioLibraryLink'
-import { removeStudioVideoReference, upsertComposerRef } from '@/utils/studio/studioComposerRefs'
-import { applyStudioConnectionReference, clearStudioConnectionReference } from '@/utils/studio/studioConnectionReference'
+import { removeStudioVideoReference, sourceKeyOfRef, studioComposerRefNodeId, upsertComposerRef } from '@/utils/studio/studioComposerRefs'
+import { applyStudioConnectionReference, clearStudioConnectionReference, removeStudioComposerRefs, type StudioReferencePromptDraft } from '@/utils/studio/studioConnectionReference'
 import { createEmptyTouchEditSession } from '@/utils/studio/touchEditSessionModel'
 import { createEmptyLayerSplitSession } from '@/utils/studio/studioLayerSplit'
 import { createStudioVideoEditSession } from '@/utils/studio/studioVideoSubtitleSelection'
@@ -246,7 +246,7 @@ interface StudioUiState {
   beginReferencePick: (targetNodeId: string) => void
   cancelReferencePick: () => void
   completeReferencePick: (sourceNodeId: string) => boolean
-  removeComposerReference: (targetNodeId: string, refId: string, prompt?: string) => StudioComposerRef | null
+  removeComposerReference: (targetNodeId: string, ref: StudioComposerRef, draft: StudioReferencePromptDraft) => boolean
   setEdgeKind: (kind: StudioEdgeKind) => void
   setCanvasTool: (tool: StudioCanvasTool) => void
   setMiniMapOpen: (open: boolean) => void
@@ -1001,11 +1001,12 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
   },
 
   applyEdgeChanges: (changes) => {
+    const removedIds = changes.flatMap(change => change.type === 'remove' ? [change.id] : [])
+    if (removedIds.length) get().deleteEdges(removedIds)
+    const remaining = changes.filter(change => change.type !== 'remove')
+    if (!remaining.length) return
     set((state) => {
-      const managedIds = new Set(state.edges.flatMap((edge) => edge.data?.flowManaged ? [edge.id] : []))
-      const allowed = changes.filter((change) => !(change.type === 'remove' && managedIds.has(change.id)))
-      if (!allowed.length) return state
-      const edges = applyEdgeChanges(allowed, state.edges)
+      const edges = applyEdgeChanges(remaining, state.edges)
       return { edges, nodes: pruneSmartEditDismissals(state.nodes, edges) }
     })
   },
@@ -1120,12 +1121,36 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
 
   deleteNodes: (ids, validate) => {
     const state = get()
-    const removing = new Set(ids.filter((id) =>
-      !state.nodes.find((node) => node.id === id)?.data.flowBinding
-    ))
+    if (state.readOnly) return
+    const requestedIds = new Set(ids)
+    const removedNodes = state.nodes.filter(node => requestedIds.has(node.id) && !node.data.flowBinding)
+    const removing = new Set(removedNodes.map(node => node.id))
     if (!removing.size) return
-    const removedNodes = state.nodes.filter((node) => removing.has(node.id))
+    const stylesByTarget = new Map<string, StudioCanvasNode[]>()
+    if (state.studioMode === 'free') {
+      const removedStyles = new Map(removedNodes.filter(node => node.data.kind === 'style_library').map(node => [node.id, node]))
+      if (removedStyles.size) {
+        for (const edge of state.edges) {
+          const source = removedStyles.get(edge.source)
+          if (!source) continue
+          const sources = stylesByTarget.get(edge.target) ?? []
+          sources.push(source)
+          stylesByTarget.set(edge.target, sources)
+        }
+      }
+    }
     const remainingNodes = state.nodes.filter((node) => !removing.has(node.id)).map((node) => {
+      if (state.studioMode === 'free') {
+        const data = removeStudioComposerRefs(node.data, ref => {
+          const source = studioComposerRefNodeId(ref)
+          return Boolean(source && removing.has(source))
+        })
+        if (data) node = { ...node, data }
+        for (const source of stylesByTarget.get(node.id) ?? []) {
+          const next = clearStudioConnectionReference(source, node)
+          if (next) node = { ...node, data: next }
+        }
+      }
       if (node.data.smartEdit) {
         let smartEdit = node.data.smartEdit
         for (const clip of smartEditMediaClips(smartEdit.timeline)) {
@@ -1165,26 +1190,31 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
 
   deleteEdges: (ids) => {
     const state = get()
-    const removing = new Set(ids.filter((id) =>
-      !state.edges.find((edge) => edge.id === id)?.data?.flowManaged
-    ))
-    if (!removing.size) return
-    const removedEdges = state.edges.filter((edge) => removing.has(edge.id))
-    let nodes = state.nodes
+    if (state.readOnly) return
+    const requested = new Set(ids)
+    const removedEdges = state.edges.filter(edge => requested.has(edge.id) && !edge.data?.flowManaged)
+    if (!removedEdges.length) return
+    const removedIds = new Set(removedEdges.map(edge => edge.id))
+    const edges = state.edges.filter(edge => !removedIds.has(edge.id))
+    const connected = new Set(edges.map(edge => JSON.stringify([edge.source, edge.target])))
+    const nodesById = new Map(state.nodes.map(node => [node.id, node]))
+    const updated = new Map<string, StudioCanvasNode>()
     for (const edge of removedEdges) {
-      const source = nodes.find((node) => node.id === edge.source)
-      const target = nodes.find((node) => node.id === edge.target)
+      if (connected.has(JSON.stringify([edge.source, edge.target]))) continue
+      const source = nodesById.get(edge.source)
+      const target = updated.get(edge.target) ?? nodesById.get(edge.target)
       if (!source || !target) continue
-      const nextTargetData = clearStudioConnectionReference(source, target)
-      if (!nextTargetData) continue
-      nodes = nodes.map((node) => node.id !== target.id ? node : { ...node, data: nextTargetData })
+      const data = clearStudioConnectionReference(source, target, { includeMentions: state.studioMode === 'free' })
+      if (data) updated.set(target.id, { ...target, data })
     }
-    set(withRecordedSnapshot(state, {
-      nodes,
-      edges: state.edges.filter((edge) => !removing.has(edge.id)),
-      zones: state.zones,
-      groups: state.groups
-    }))
+    const nodes = updated.size ? state.nodes.map(node => updated.get(node.id) ?? node) : state.nodes
+    set({
+      ...withRecordedSnapshot(state, { nodes, edges, zones: state.zones, groups: state.groups }),
+      selectedNodeIds: state.selectedNodeIds,
+      activeNodeId: state.activeNodeId,
+      chatContextNodeIds: state.chatContextNodeIds,
+      emotionSession: state.emotionSession
+    })
   },
 
   duplicateNodes: (ids) => {
@@ -1545,7 +1575,7 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
         if (data.storyboardAssets?.some((asset) => asset.nodeId === nodeId)) {
           data = { ...data, storyboardAssets: data.storyboardAssets.filter((asset) => asset.nodeId !== nodeId) }
         }
-        if (outgoingTargets.has(item.id)) data = clearStudioConnectionReference(node, { ...item, data }) ?? data
+        if (outgoingTargets.has(item.id)) data = clearStudioConnectionReference(node, { ...item, data }, { includeMentions: true }) ?? data
         return data === item.data ? item : { ...item, data }
       })
     const remainingGroups = state.groups
@@ -1858,10 +1888,38 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
     })
     return true
   },
-  removeComposerReference: (targetNodeId, refId, prompt) => {
+  removeComposerReference: (targetNodeId, ref, draft) => {
     const state = get()
+    if (state.readOnly) return false
     const target = state.nodes.find((node) => node.id === targetNodeId)
-    if (!target) return null
+    if (!target) return false
+    const refId = ref.id
+    const actual = target.data.composerRefs?.find(item => item.id === refId)
+
+    if (state.studioMode === 'free') {
+      const sourceId = studioComposerRefNodeId(actual ?? ref)
+      const linked = sourceId
+        ? state.edges.filter(edge => edge.source === sourceId && edge.target === targetNodeId)
+        : []
+      if (linked.some(edge => edge.data?.flowManaged) || (!linked.length && !actual)) return false
+      const source = linked.length ? state.nodes.find(node => node.id === sourceId) : undefined
+      const key = sourceKeyOfRef(actual ?? ref)
+      const data = source
+        ? clearStudioConnectionReference(source, target, { includeMentions: true, draft })
+        : removeStudioComposerRefs(target.data, item => sourceKeyOfRef(item) === key
+          || Boolean(sourceId && studioComposerRefNodeId(item) === sourceId), draft)
+      const removing = new Set(linked.map(edge => edge.id))
+      const nodes = data ? state.nodes.map(node => node.id === targetNodeId ? { ...node, data } : node) : state.nodes
+      const edges = linked.length ? state.edges.filter(edge => !removing.has(edge.id)) : state.edges
+      set({
+        ...withRecordedSnapshot(state, { nodes, edges, zones: state.zones, groups: state.groups }),
+        selectedNodeIds: state.selectedNodeIds,
+        activeNodeId: state.activeNodeId,
+        chatContextNodeIds: state.chatContextNodeIds,
+        emotionSession: state.emotionSession
+      })
+      return true
+    }
 
     const removal = removeStudioVideoReference(
       target.data.composerRefs,
@@ -1869,13 +1927,13 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
       refId
     )
     const removedRef = removal.previousRef
-    if (!removedRef) return null
+    if (!removedRef) return false
 
     const nodes = state.nodes.map((node) => node.id !== targetNodeId ? node : ({
       ...node,
       data: {
         ...node.data,
-        ...(prompt === undefined ? {} : { prompt }),
+        prompt: draft.prompt,
         composerRefs: removal.composerRefs,
         ...(target.data.kind === 'video' ? { generationOptions: removal.generationOptions } : {}),
         updatedAt: new Date().toISOString()
@@ -1898,7 +1956,7 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
       activeNodeId: state.activeNodeId,
       chatContextNodeIds: state.chatContextNodeIds
     })
-    return removedRef
+    return true
   },
   setEdgeKind: (edgeKind) => set({ edgeKind }),
   setCanvasTool: (canvasTool) => set({ canvasTool }),

@@ -13,6 +13,7 @@ import com.aid.media.provider.ReferencePromptSanitizer;
 import com.aid.media.provider.SubmitTimeoutResolver;
 import com.aid.media.provider.ProviderSubmitResult;
 import com.aid.media.provider.ProviderTaskResult;
+import com.aid.media.util.Seedream55;
 import com.volcengine.ark.runtime.model.images.generation.GenerateImagesRequest;
 import com.volcengine.ark.runtime.model.images.generation.ImagesResponse;
 import com.volcengine.ark.runtime.model.images.generation.ResponseFormat;
@@ -92,8 +93,12 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
 
     @Override
     public void validateRequest(AiModelConfigVo modelConfig, MediaImageGenerateRequest request) {
+        boolean seedream55 = modelConfig != null && Seedream55.matches(modelConfig.getModelCode());
+        if (seedream55) {
+            Seedream55.validate(request);
+        }
         if (!isLayerRequest(request)) return;
-        if (modelConfig == null || !LAYER_MODEL.equals(modelConfig.getModelCode())) {
+        if (!seedream55 && (modelConfig == null || !LAYER_MODEL.equals(modelConfig.getModelCode()))) {
             throw new ServiceException("所选模型暂不支持图层分离");
         }
         if (request.getMaskImageUrl() != null || request.getNegativePrompt() != null) {
@@ -103,13 +108,13 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
         if (size != null && !List.of("auto", "1K", "1.5K", "2K").contains(size)) {
             throw new ServiceException("图层分离分辨率仅支持 auto、1K、1.5K、2K");
         }
-        if (request.getExpectedImageCount() != null && request.getExpectedImageCount() != 17) {
+        if (!seedream55 && request.getExpectedImageCount() != null && request.getExpectedImageCount() != 17) {
             throw new ServiceException("图层分离预估输出数量必须为 17");
         }
         Map<String, Object> options = request.getOptions();
         if (options != null && options.keySet().stream().anyMatch(key ->
                 Set.of("images", "layer_decomposition",
-                        "sequential_image_generation", "aspectRatio", "aspect_ratio")
+                        "sequential_image_generation", "aspectRatio", "aspect_ratio", "background")
                         .contains(key))) {
             throw new ServiceException("图层分离不支持额外参考图或供应商参数");
         }
@@ -132,8 +137,7 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
         // 图层能力绑定可信目录型号，实际请求沿用服务端配置的上游编码。
         String effectiveModel = resolveEffectiveModel(modelConfig, isLayerRequest(request) ? null : request);
         validateRequest(modelConfig, request);
-        boolean singleOutput = isSingleOutputModel(effectiveModel) || isSingleOutputModel(modelConfig.getModelCode());
-        GenerateImagesRequest generateRequest = buildRequest(effectiveModel, request, modelConfig, singleOutput);
+        boolean seedream55 = Seedream55.matches(modelConfig.getModelCode());
 
         log.info("Volcengine 图片生成提交(Seedream), model={}, promptLen={}", effectiveModel,
                 StringUtils.length(request.getPrompt()));
@@ -141,28 +145,7 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
         ImagesResponse response;
         String raw;
         try {
-            String body = com.aid.model.definition.ModelConfiguredRequestBody.applyJson(
-                    modelConfig, OBJECT_MAPPER.writeValueAsString(generateRequest), request);
-            if (isLayerRequest(request)) {
-                ObjectNode layerBody = (ObjectNode) OBJECT_MAPPER.readTree(body);
-                // Pro 图层模式使用同步接口，不发送普通图片生成的流式、组图等字段。
-                layerBody.retain("model", "prompt", "image", "response_format", "watermark");
-                JsonNode image = layerBody.path("image");
-                if (image.isArray() && image.size() == 1) {
-                    layerBody.set("image", image.get(0));
-                }
-                layerBody.put("layer_decomposition", true);
-                layerBody.put("size", StringUtils.defaultIfBlank(request.getSize(), "1.5K"));
-                layerBody.put("output_format", "png");
-                if (StringUtils.isBlank(request.getPrompt())) layerBody.remove("prompt");
-                body = OBJECT_MAPPER.writeValueAsString(layerBody);
-            } else if (singleOutput) {
-                // The capability mapping may still contain defaults from older Seedream models.
-                ObjectNode imageBody = (ObjectNode) OBJECT_MAPPER.readTree(body);
-                imageBody.remove(List.of(VolcengineConstants.JSON_SEQUENTIAL_IMAGE_GENERATION,
-                        VolcengineConstants.JSON_SEQUENTIAL_IMAGE_GENERATION_OPTIONS));
-                body = OBJECT_MAPPER.writeValueAsString(imageBody);
-            }
+            String body = buildRequestBody(modelConfig, request, effectiveModel);
             HttpResult httpResponse = doPost(buildSubmitUrl(modelConfig), modelConfig.getApiKey(), body, timeoutSeconds);
             raw = httpResponse.body();
             if (httpResponse.statusCode() < 200 || httpResponse.statusCode() >= 300) {
@@ -188,19 +171,26 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
         String directUrl = resultUrls.isEmpty() ? null : resultUrls.get(0);
 
         List<ImageOutputItem> imageOutputs = null;
-        if (isLayerRequest(request) && directUrl != null) {
+        Map<String, Object> usage = null;
+        boolean layer = isLayerRequest(request);
+        if ((layer || seedream55) && directUrl != null) {
             try {
-                imageOutputs = readLayerOutputs(raw);
-                if (imageOutputs.isEmpty() || imageOutputs.size() > 17
-                        || imageOutputs.get(0).getZIndex() == null
-                        || imageOutputs.get(0).getZIndex() != 0) {
-                    throw new IllegalArgumentException("图层分离结果结构无效");
+                JsonNode responseBody = OBJECT_MAPPER.readTree(raw);
+                imageOutputs = readImageOutputs(responseBody, layer);
+                JsonNode inputImages = responseBody.at("/usage/input_images");
+                if (seedream55 && inputImages.isIntegralNumber() && inputImages.canConvertToInt()
+                        && inputImages.intValue() >= 0) {
+                    usage = Map.of("actualInputImageCount", inputImages.intValue());
+                }
+                int maximum = layer ? (seedream55 ? Seedream55.layerCount(request) : 17) : 1;
+                if (imageOutputs.isEmpty() || imageOutputs.size() > maximum) {
+                    throw new IllegalArgumentException("图片结果数量与请求不符");
                 }
                 resultUrls = imageOutputs.stream().map(ImageOutputItem::getUrl).toList();
                 directUrl = resultUrls.get(0);
             } catch (Exception invalid) {
-                log.error("Seedream 图层分离结果结构无效, model={}", effectiveModel, invalid);
-                return ProviderSubmitResult.builder().rawResponse("图层分离结果结构无效").build();
+                log.error("Seedream 图片结果结构无效, model={}", effectiveModel, invalid);
+                return ProviderSubmitResult.builder().rawResponse("图片结果结构无效").build();
             }
         }
 
@@ -213,13 +203,55 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                 .directUrl(directUrl)
                 .resultUrls(resultUrls)
                 .imageOutputs(imageOutputs)
+                .usage(usage)
                 .resultCount(resultUrls.isEmpty() ? null : resultUrls.size())
                 .rawResponse(raw)
                 .build();
     }
 
-    private static List<ImageOutputItem> readLayerOutputs(String raw) throws Exception {
-        JsonNode data = OBJECT_MAPPER.readTree(raw).path("data");
+    String buildRequestBody(AiModelConfigVo config, MediaImageGenerateRequest request, String model) throws Exception {
+        boolean seedream55 = Seedream55.matches(config.getModelCode());
+        boolean singleOutput = isSingleOutputModel(model) || isSingleOutputModel(config.getModelCode());
+        GenerateImagesRequest generateRequest = buildRequest(model, request, config, singleOutput);
+        String body = com.aid.model.definition.ModelConfiguredRequestBody.applyJson(
+                config, OBJECT_MAPPER.writeValueAsString(generateRequest), request);
+        boolean layer = isLayerRequest(request);
+        if (!layer && !singleOutput) return body;
+
+        ObjectNode imageBody = (ObjectNode) OBJECT_MAPPER.readTree(body);
+        imageBody.remove(List.of(VolcengineConstants.JSON_SEQUENTIAL_IMAGE_GENERATION,
+                VolcengineConstants.JSON_SEQUENTIAL_IMAGE_GENERATION_OPTIONS));
+        if (layer) {
+            imageBody.retain("model", "prompt", "image", "response_format", "watermark");
+            JsonNode image = imageBody.path("image");
+            if (image.isArray() && image.size() == 1) imageBody.set("image", image.get(0));
+            imageBody.put("layer_decomposition", true);
+            imageBody.put("size", StringUtils.defaultIfBlank(request.getSize(), seedream55 ? "auto" : "1.5K"));
+            imageBody.put("output_format", seedream55 ? Seedream55.outputFormat(request) : "png");
+            if (StringUtils.isBlank(request.getPrompt())) imageBody.remove("prompt");
+            if (seedream55) {
+                imageBody.putObject("layer_decomposition_options")
+                        .put("max_images", Seedream55.layerCount(request))
+                        .put("text_recognition", Seedream55.textRecognition(request));
+            }
+        }
+        if (seedream55) {
+            if (Seedream55.options(request).containsKey("watermark")) {
+                imageBody.put("watermark", !Boolean.FALSE.equals(Seedream55.options(request).get("watermark")));
+            }
+            if (!layer) {
+                imageBody.remove(List.of("stream", "seed", "guidance_scale", "optimize_prompt_options"));
+                imageBody.put("output_format", Seedream55.outputFormat(request));
+                imageBody.put("background", Seedream55.background(request));
+                imageBody.putObject("optimize_prompt_options").put("mode", "standard");
+                imageBody.put("size", Seedream55.generationSize(request));
+            }
+        }
+        return OBJECT_MAPPER.writeValueAsString(imageBody);
+    }
+
+    static List<ImageOutputItem> readImageOutputs(JsonNode response, boolean layer) {
+        JsonNode data = response.path("data");
         if (!data.isArray()) throw new IllegalArgumentException("data 缺失");
         List<ImageOutputItem> outputs = new ArrayList<>();
         for (JsonNode item : data) {
@@ -248,11 +280,16 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
             output.setName(item.path("name").asText(null));
             output.setDescription(item.path("description").asText(null));
             output.setOutputFormat(item.path("output_format").asText(null));
+            output.setBackground(item.path("background").asText(null));
             if (item.path("bounding_box").isObject()) {
                 output.setBoundingBox(OBJECT_MAPPER.convertValue(item.path("bounding_box"), Map.class));
             }
+            if (item.path("text_recognition").isObject()) {
+                output.setTextRecognition(OBJECT_MAPPER.convertValue(item.path("text_recognition"), Map.class));
+            }
             outputs.add(output);
         }
+        if (!layer) return outputs;
         outputs.sort(java.util.Comparator.comparing(ImageOutputItem::getZIndex,
                 java.util.Comparator.nullsLast(Integer::compareTo)));
         for (int index = 0; index < outputs.size(); index++) {

@@ -80,17 +80,24 @@ function StudioEnergyFlowOverlays({
   )
 }
 
-function StudioSavedEdgeMotion({ path, color, targetX, targetY, zoom }: {
-  path: string; color: string; targetX: number; targetY: number; zoom: number
+function StudioSavedEdgeMotion({ path, color, targetX, targetY }: {
+  path: string; color: string; targetX: number; targetY: number
 }) {
   const track = useStudioEdgeAnimation(path, targetX, targetY, color)
   return track ? (
-    <g className="studio-energy-edge__stream" style={{ color, '--edge-inverse-zoom': 1 / zoom } as CSSProperties}>
-      <path ref={track} className="studio-energy-edge__thread" d={path} fill="none" />
+    <g className="studio-energy-edge__stream" style={{ color }}>
+      <path ref={track} className="studio-energy-edge__thread studio-energy-edge__thread--static" d={path} fill="none" />
     </g>
   ) : (
-    <StudioEnergyFlowOverlays path={path} color={color} target={{ x: targetX, y: targetY }} zoom={zoom} />
+    <StudioSavedEdgeFallback path={path} color={color} targetX={targetX} targetY={targetY} />
   )
+}
+
+function StudioSavedEdgeFallback({ path, color, targetX, targetY }: {
+  path: string; color: string; targetX: number; targetY: number
+}) {
+  const zoom = useStore(state => state.transform[2])
+  return <StudioEnergyFlowOverlays path={path} color={color} target={{ x: targetX, y: targetY }} zoom={zoom} />
 }
 
 function useStudioEdgeCutButton(enabled: boolean) {
@@ -168,7 +175,6 @@ export function StudioEnergyEdge({
     targetPosition
   })
   const studioMode = useStudioUiStore((state) => state.studioMode)
-  const zoom = useStore(state => state.transform[2])
   const edgeKind = data?.kind ?? 'flow'
   const baseColor = typeof style?.stroke === 'string'
     ? style.stroke
@@ -184,6 +190,7 @@ export function StudioEnergyEdge({
     && deletable !== false
     && !data?.flowManaged
   const { visible, onPointerEnter, onPointerLeave } = useStudioEdgeCutButton(canCut)
+  const zoom = useStore(state => visible ? state.transform[2] : 1)
 
   return (
     <>
@@ -192,22 +199,23 @@ export function StudioEnergyEdge({
         path={path}
         markerEnd={markerEnd}
         className="studio-energy-edge__base"
-        style={{ ...style, strokeWidth: typeof style?.strokeWidth === 'number' ? style.strokeWidth / zoom : style?.strokeWidth ? `calc(${style.strokeWidth} / ${zoom})` : 1.5 / zoom, strokeDasharray: 'none' }}
+        interactionWidth={0}
+        style={{ ...style, strokeWidth: style?.strokeWidth ?? 1.5, strokeDasharray: 'none', vectorEffect: 'non-scaling-stroke' }}
       />
       {showEnergy ? (
-        <StudioSavedEdgeMotion path={path} color={flowColor} targetX={targetX} targetY={targetY} zoom={zoom} />
+        <StudioSavedEdgeMotion path={path} color={flowColor} targetX={targetX} targetY={targetY} />
       ) : null}
-      {canCut ? (
-        <path
-          d={path}
-          fill="none"
-          stroke="transparent"
-          strokeWidth={22 / zoom}
-          className="studio-edge-cut-hit nodrag nopan"
-          onPointerEnter={onPointerEnter}
-          onPointerLeave={onPointerLeave}
-        />
-      ) : null}
+      <path
+        d={path}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={22}
+        vectorEffect="non-scaling-stroke"
+        className={canCut ? 'studio-edge-cut-hit nodrag nopan' : 'react-flow__edge-interaction'}
+        onPointerEnter={canCut ? onPointerEnter : undefined}
+        onPointerLeave={canCut ? onPointerLeave : undefined}
+        aria-hidden="true"
+      />
       {canCut && visible ? (
         <EdgeLabelRenderer>
           <div

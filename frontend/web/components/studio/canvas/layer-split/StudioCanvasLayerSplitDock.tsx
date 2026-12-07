@@ -1,5 +1,7 @@
 'use client'
 
+import { requestStudioNodeToolFocus } from '@/utils/studio/studioCanvasFocus'
+
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { message } from 'antd'
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
@@ -45,6 +47,8 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
   const [catalog, setCatalog] = useState<{ projectId: string; identity: string; group: UserModelListByFuncGroupVO | null; error: string } | null>(null)
   const [modelCode, setModelCode] = useState('')
   const [size, setSize] = useState('')
+  const [layerCount, setLayerCount] = useState<number | null>(null)
+  const [textRecognition, setTextRecognition] = useState(false)
   const [prompt, setPrompt] = useState(session?.draftPrompt?.trim() || DEFAULT_PROMPT)
   const [prepared, setPrepared] = useState<PreparedQuote | null>(null)
   const [modelOpen, setModelOpen] = useState(false)
@@ -77,20 +81,29 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
   const model = models.find((item) => item.modelCode === selectedCode)
   const capability = findModelCapability(model, CAPABILITY_CODE)
   const sizeParameter = capability?.parameterSchema?.find((parameter) => parameter.name === 'size')
+  const countParameter = capability?.parameterSchema?.find((parameter) => parameter.name === 'expectedImageCount')
+  const minCount = countParameter?.minimum ?? 17
+  const maxCount = countParameter?.maximum ?? 17
+  const count = layerCount ?? Number(countParameter?.defaultValue ?? 17)
+  const countValid = Number.isInteger(count) && count >= minCount && count <= maxCount
+  const canRecognizeText = Boolean(capability?.parameterSchema?.find((parameter) => parameter.name === 'options')
+    ?.properties?.some((parameter) => parameter.name === 'textRecognition'))
+  const parameters = canRecognizeText ? { textRecognition } : undefined
   const capabilityModel = modelForCapability(model, CAPABILITY_CODE)
   const schemaSizes = (sizeParameter?.choices || []).filter((choice): choice is string => typeof choice === 'string')
   const sizes = schemaSizes.length ? schemaSizes : resolveModelSizeOptions(capabilityModel)
   const defaultSize = String(sizeParameter?.defaultValue || model?.defaultSizeCode || sizes[0] || '').trim()
   const selectedSize = sizes.find((item) => item.toLowerCase() === size.toLowerCase())
     || sizes.find((item) => item.toLowerCase() === defaultSize.toLowerCase()) || sizes[0] || ''
-  const fingerprint = JSON.stringify({ projectId, nodeId: node.id, mediaUrl: node.data.mediaUrl, modelCode: selectedCode, size: selectedSize, prompt: requestPrompt })
+  const fingerprint = JSON.stringify({ projectId, nodeId: node.id, mediaUrl: node.data.mediaUrl, modelCode: selectedCode, size: selectedSize, count, parameters, prompt: requestPrompt })
   const prepareSource = runtime?.prepareLayerSplitSource
   const unavailable = !connected ? '画布连接尚未就绪，连接后将重新读取模型'
     : !runtime?.canEdit ? '当前账号只有查看权限'
     : !runtime.canUseFeature('canvas.generate') ? '当前账号没有画布生成权限'
       : runtime.isNodeBusy(node.id) ? '原图节点正在生成中'
         : !model ? currentCatalog ? currentCatalog.error || '暂无可用的图层分离模型，请检查业务模型配置' : '正在读取可用模型'
-          : !selectedSize ? '所选模型未配置可用清晰度' : ''
+          : !selectedSize ? '所选模型未配置可用清晰度'
+            : !countValid ? `最多输出张数需在 ${minCount} 至 ${maxCount} 之间` : ''
 
   const requestFor = (source: PreparedQuote['source']): UserImageGenerationRequest => ({
     modelName: selectedCode,
@@ -101,7 +114,8 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
     clientRequestId: 'layer-split-quote',
     prompt: requestPrompt,
     size: selectedSize,
-    expectedImageCount: 17,
+    expectedImageCount: count,
+    parameters,
     imageEdit: {
       operation: 'LAYER_SPLIT',
       sourceResourceId: source.resourceId,
@@ -164,7 +178,7 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
         modelName: model!.modelName,
         modelCostCredits: model!.costCredits,
         modelIsFree: model!.isFree,
-        generationOptions: { ...sourceNode.data.generationOptions, count: 17 },
+        generationOptions: { ...sourceNode.data.generationOptions, count },
         composerRefs: [studioNodeToComposerRef(sourceNode)],
         imageToolOptions: { sourceNodeId: sourceNode.id, modelCode: model!.modelCode },
         resultSummary: '等待图层分离任务'
@@ -172,7 +186,7 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
       addConnection({ source: sourceNode.id, target: resultId, sourceHandle: null, targetHandle: null }, 'reference')
       selectNodes([resultId])
       closeSession()
-      window.requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('studio:focus-node', { detail: { nodeId: resultId } })))
+      window.requestAnimationFrame(() => requestStudioNodeToolFocus(resultId))
       void runtime.generateNode('image', resultId, requestPrompt, {
         imageEdit: {
           sourceNodeId: sourceNode.id,
@@ -180,7 +194,8 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
           modelCode: model!.modelCode,
           funcCode: FUNC_CODE,
           capabilityCode: CAPABILITY_CODE,
-          expectedImageCount: 17,
+          expectedImageCount: count,
+          parameters,
           size: selectedSize,
           imageEdit: { operation: 'LAYER_SPLIT', sourceObjectId: sourceNode.id, sourceExpectedVersion: source.expectedVersion }
         }
@@ -208,7 +223,14 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
         <label>模型
           <StudioCanvasDropdownPopover ariaLabel="选择图层分离模型" open={modelOpen} onOpenChange={setModelOpen}
             items={models.map((item) => ({ key: item.modelCode, label: item.modelName }))}
-            activeKey={selectedCode} onSelect={(value) => { if (value === selectedCode) return; setModelCode(value); setSize(''); setPrepared(null) }}
+            activeKey={selectedCode} onSelect={(value) => {
+              if (value === selectedCode) return
+              setModelCode(value)
+              setSize('')
+              setLayerCount(null)
+              setTextRecognition(false)
+              setPrepared(null)
+            }}
             trigger={<button type="button" className="studio-layer-split-panel__select" disabled={busy || !models.length}>{model?.modelName || '暂无可用模型'}<span aria-hidden>⌄</span></button>} />
         </label>
         <label>清晰度
@@ -218,6 +240,19 @@ export function StudioCanvasLayerSplitDock({ node }: { node: StudioCanvasNode })
             trigger={<button type="button" className="studio-layer-split-panel__select" disabled={busy || !sizes.length}>{selectedSize || '暂无可用规格'}<span aria-hidden>⌄</span></button>} />
         </label>
       </div>
+      {maxCount > minCount || canRecognizeText ? (
+        <div className="studio-layer-split-panel__fields">
+          {maxCount > minCount ? <label>最多输出张数（含底图）
+            <input type="number" className="studio-layer-split-panel__select" min={minCount} max={maxCount}
+              value={layerCount !== null && Number.isNaN(layerCount) ? '' : count} disabled={busy}
+              aria-invalid={!countValid} onChange={(event) => setLayerCount(event.target.valueAsNumber)} />
+          </label> : null}
+          {canRecognizeText ? <label>识别文字及样式
+            <input type="checkbox" checked={textRecognition} disabled={busy}
+              onChange={(event) => setTextRecognition(event.target.checked)} />
+          </label> : null}
+        </div>
+      ) : null}
       <div className="studio-layer-split-panel__prompt-wrap">
         {activeRegion && node.data.mediaUrl ? <span className="studio-layer-split-panel__thumb"
           role="img" aria-label="框选区域预览" style={studioRegionThumbStyle(node.data.mediaUrl, activeRegion.rect, 48)} /> : null}

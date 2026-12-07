@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Objects;
 import com.aid.common.constant.HttpStatus;
 import com.aid.common.utils.MessageUtils;
+import com.aid.common.utils.UserFacingErrorMessage;
 
 /**
  * 操作消息提醒
@@ -61,7 +62,7 @@ public class AjaxResult extends HashMap<String, Object>
     public AjaxResult(int code, String msg)
     {
         super.put(CODE_TAG, code);
-        super.put(MSG_TAG, msg);
+        super.put(MSG_TAG, code == HttpStatus.SUCCESS ? msg : sanitizeErrorMessage(msg));
     }
 
     /**
@@ -74,7 +75,7 @@ public class AjaxResult extends HashMap<String, Object>
     public AjaxResult(int code, String msg, Object data)
     {
         super.put(CODE_TAG, code);
-        super.put(MSG_TAG, msg);
+        super.put(MSG_TAG, code == HttpStatus.SUCCESS ? msg : sanitizeErrorMessage(msg));
         super.put(DATA_TAG, data);
     }
 
@@ -174,7 +175,7 @@ public class AjaxResult extends HashMap<String, Object>
      */
     public static AjaxResult error(String msg, Object data)
     {
-        return new AjaxResult(HttpStatus.ERROR, sanitizeErrorMessage(msg), data);
+        return new AjaxResult(HttpStatus.ERROR, msg, data);
     }
 
     /**
@@ -186,7 +187,7 @@ public class AjaxResult extends HashMap<String, Object>
      */
     public static AjaxResult error(int code, String msg)
     {
-        return new AjaxResult(code, sanitizeErrorMessage(msg), null);
+        return new AjaxResult(code, msg, null);
     }
 
     /**
@@ -196,7 +197,7 @@ public class AjaxResult extends HashMap<String, Object>
     {
         if (Objects.isNull(message))
         {
-            return null;
+            return UserFacingErrorMessage.localize(null, null);
         }
         String lowerMessage = message.toLowerCase(Locale.ROOT);
         for (String token : PROVIDER_QUOTA_MESSAGE_TOKENS)
@@ -213,7 +214,7 @@ public class AjaxResult extends HashMap<String, Object>
                 return PROVIDER_UNAVAILABLE_MESSAGE;
             }
         }
-        return message;
+        return UserFacingErrorMessage.localize(message, null);
     }
 
     /**

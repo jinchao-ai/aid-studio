@@ -36,7 +36,7 @@ public final class ModelEffectiveParameterConstraints {
             if("audio".equals(path)&&Boolean.FALSE.equals(capability.get("supportsAudio"))) {
                 field.setChoices(List.of(false));field.setDefaultValue(false);
             }
-            String role=field.getMaterialRole();
+            String role=ModelMaterialValidator.materialRole(field);
             String prefix="reference_image".equals(role)?"referenceImage":"reference_video".equals(role)?"referenceVideo":"reference_audio".equals(role)?"referenceAudio":null;
             if(prefix!=null) {
                 String plural=prefix.equals("referenceImage")?"Images":prefix.equals("referenceVideo")?"Videos":"Audios";

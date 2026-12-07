@@ -350,7 +350,7 @@ function StudioCanvasToolbarComponent() {
         </StudioCanvasTooltip>
         <StudioCanvasTooltip title={undoReason || '撤销 (Ctrl/⌘ Z)'}><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="undo" fallback={<UndoOutlined />} />} aria-label="撤销" disabled={Boolean(undoReason)} onClick={() => void undoFromToolbar()} /></StudioCanvasTooltip>
         <StudioCanvasTooltip title={redoReason || '重做 (Ctrl/⌘ Shift Z)'}><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined />} />} aria-label="重做" disabled={Boolean(redoReason)} onClick={redo} /></StudioCanvasTooltip>
-        <StudioCanvasTooltip title="适应全部内容"><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="expand" fallback={<CompressOutlined />} />} aria-label="适应全部内容" onClick={fitAll} /></StudioCanvasTooltip>
+        <StudioCanvasTooltip title="适应全部内容"><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="fitView" fallback={<CompressOutlined />} />} aria-label="适应全部内容" onClick={fitAll} /></StudioCanvasTooltip>
         <span className="studio-canvas-toolbar__divider" />
         {!addFirst ? addControl : null}
         <StudioCanvasPopover content={<StudioCanvasShortcutSheet onClose={() => setShortcutsOpen(false)} />} open={shortcutsOpen} onOpenChange={setShortcutsOpen} trigger="click" placement="bottom" classNames={{ root: 'studio-canvas-shortcuts-popover' }}>

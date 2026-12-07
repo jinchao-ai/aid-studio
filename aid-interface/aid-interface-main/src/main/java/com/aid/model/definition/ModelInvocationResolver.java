@@ -7,8 +7,11 @@ import com.aid.aid.domain.model.ModelCapabilityDefinition;
 import com.aid.aid.domain.model.ModelParameter;
 import com.aid.aid.domain.model.ModelProtocolBinding;
 import com.aid.domain.vo.AiModelConfigVo;
+import com.aid.media.constants.MinimaxH3Constants;
 import com.aid.media.dto.MediaVideoGenerateRequest;
 import com.aid.media.service.MediaPreparationErrorCode;
+import com.aid.media.util.ModelCapabilityResolver;
+import com.aid.media.util.ModelCapabilityValidator;
 import com.alibaba.fastjson2.JSON;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -120,6 +123,14 @@ public class ModelInvocationResolver {
         if (config == null || !nonblank(config.getCapabilityCode())) return;
         ModelCapabilityDefinition definition = config.getResolvedDefinition();
         if (definition == null) fail("模型能力不可用");
+        if (request instanceof MediaVideoGenerateRequest video
+                && MinimaxH3Constants.PROTOCOL_VIDEO.equalsIgnoreCase(config.getProtocol())
+                && ModelCapabilityResolver.isVideoAspectRatioFollowInput(config)
+                && "adaptive".equals(ModelCapabilityResolver.resolveVideoProviderAspectRatio(config))) {
+            ModelCapabilityValidator.normalizeVideoAspectRatio(config, video);
+            // In frame modes the source image determines the ratio. An old node may still send its project ratio.
+            video.setAspectRatio(Boolean.TRUE.equals(config.getSupportsAspectRatio()) ? "adaptive" : null);
+        }
         Map<String, Object> parameters = new LinkedHashMap<>(JSON.parseObject(JSON.toJSONString(request)));
         ModelRequestParameters.normalizeAliases(config.getModelType(), definition, parameters);
         if (config.getBusinessDefaultsJson() != null && !config.getBusinessDefaultsJson().isBlank()) {

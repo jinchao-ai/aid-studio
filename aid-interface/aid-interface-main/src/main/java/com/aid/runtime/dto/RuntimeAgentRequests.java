@@ -26,6 +26,8 @@ public final class RuntimeAgentRequests
     public static final String NATIVE_TOOL_STREAM = "NATIVE_TOOL_STREAM";
     public static final int MAX_SKILL_BINDINGS = 64;
     public static final int MAX_TOOL_BINDINGS = 65;
+    public static final String PACKAGE_VERSION_PATTERN = "[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?";
+    public static final String PACKAGE_VERSION_FORMAT_MESSAGE = "Agent 版本号格式不正确，请使用主版本.次版本.修订号，例如 1.2.3 或 1.2.3-rc.1";
 
     private RuntimeAgentRequests()
     {
@@ -166,7 +168,7 @@ public final class RuntimeAgentRequests
         @NotNull @Valid @Size(max = MAX_TOOL_BINDINGS, message = "Tool绑定最多65项（含通用历史读取）")
         private List<@NotNull ToolBinding> toolBindings = new ArrayList<>();
         /** Optional formal-package version; when present publish must use this immutable version. */
-        @Pattern(regexp = "[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?")
+        @Pattern(regexp = PACKAGE_VERSION_PATTERN, message = PACKAGE_VERSION_FORMAT_MESSAGE)
         private String packageVersionCode;
     }
 
@@ -183,7 +185,8 @@ public final class RuntimeAgentRequests
     {
         @NotNull @Positive private Long draftId;
         @NotBlank @Pattern(regexp = "[0-9a-f]{64}") private String draftDigest;
-        @NotBlank @Pattern(regexp = "[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?")
+        @NotBlank(message = "请输入 Agent 版本号")
+        @Pattern(regexp = PACKAGE_VERSION_PATTERN, message = PACKAGE_VERSION_FORMAT_MESSAGE)
         private String versionCode;
     }
 

@@ -47,6 +47,7 @@ import {
   canvasImageSplit,
   canvasMemberList,
   canvasProjectDetail,
+  canvasQuoteVideoTool,
   canvasTextImport,
   canvasTextResultAdopt,
   canvasResourceRegister,
@@ -118,7 +119,7 @@ import { createCanvasGenerationTaskTracker } from '@/utils/canvas/canvasGenerati
 import { parseCanvasApiJson } from '@/utils/canvas/parseCanvasApiJson'
 import { canvasCollaborationNeedsState } from '@/utils/canvas/canvasCollaborationReconciliation'
 import { loadCanvasWorkspaceSnapshot } from '@/utils/canvas/canvasWorkspaceSnapshotLoader'
-import { isCurrentCanvasTaskResult, needsCanvasTerminalResult } from '@/utils/canvas/canvasTerminalResult'
+import { canvasTerminalPreview, isCurrentCanvasTaskResult, needsCanvasTerminalResult } from '@/utils/canvas/canvasTerminalResult'
 import {
   canvasAgentCollaborationResumeDelay,
   canvasCollaborationReconnectDelay,
@@ -545,6 +546,30 @@ export function useCanvasProjectWorkspace(
     const localState = useStudioUiStore.getState()
     if (allowHydrate && localState.scopeKey === scopeKey && localState.hydrated && localState.dirtyRevision > 0) {
       pendingAuthoritativeReloadRef.current = true
+      // Keep unrelated local edits. The confirmed selection belongs to the same
+      // saved node version and can be displayed without replacing the draft.
+      if (allowDuringLocalGeneration && pendingTerminalResultsRef.current.size) {
+        const objects = new Map((workspace.objects ?? []).map(object => [String(object.objectId), object]))
+        const selections = new Map((workspace.currentResults ?? []).map(result => [String(result.objectId), result]))
+        const resources = new Map(workspace.resources.map(resource => [String(resource.resourceId), resource]))
+        const localNodes = new Map(localState.nodes.map(node => [node.id, node]))
+        for (const [taskId, pending] of pendingTerminalResultsRef.current) {
+          const object = objects.get(pending.nodeId)
+          const node = localNodes.get(pending.nodeId)
+          if (!object || object.deleted || !node) continue
+          const preview = canvasTerminalPreview(node.data, selections.get(node.id), resources, taskId,
+            pending.inputVersion, Number(object.objectVersion), baselineRef.current.get(node.id)?.version)
+          if (!preview) continue
+          const { result } = preview
+          if (result.resource && result.resourceId) {
+            resourcesRef.current.set(result.resourceId, result.resource)
+            resourceMediaTypeRef.current.set(result.resourceId, result.resource.mediaType)
+          }
+          updateCanvasNodeRuntime(scopeKey, node.id, preview.patch)
+          pendingTerminalResultsRef.current.delete(taskId)
+          reservedGenerationNodeIdsRef.current.delete(node.id)
+        }
+      }
       return
     }
     if (allowHydrate && !allowDuringLocalGeneration && reservedGenerationNodeIdsRef.current.size > 0) {
@@ -737,7 +762,9 @@ export function useCanvasProjectWorkspace(
         releaseDeferredNodePosition(nodeId)
         if (generationPromisesRef.current.has(nodeId)) unreconciledTerminalTaskIdsRef.current.add(taskId)
         const message = '任务已结束，但结果未同步到画布。请刷新确认生成历史，避免重复付费'
-        updateCanvasNodeRuntime(scopeKey, nodeId, { status: 'failed', errorMessage: message })
+        updateCanvasNodeRuntime(scopeKey, nodeId, {
+          status: 'failed', errorMessage: message, canvasLatestTaskStatus: String(task.status).toUpperCase()
+        })
         antdMessage.error(message)
         useStudioUiStore.getState().patchTask(taskId, {
           status: isCanvasTaskTerminal(task.status) && task.status.toUpperCase() === 'SUCCEEDED' ? 'succeeded' : 'failed',
@@ -1771,6 +1798,7 @@ export function useCanvasProjectWorkspace(
       let imageEditSourceResourceId: string | undefined
       let videoToolSourceResourceId: string | undefined
       let videoToolSourceVersion: number | undefined
+      let refreshVideoToolQuote = false
       if (imageEdit) {
         const source = allNodes.find((item) => item.id === imageEdit.sourceNodeId)
         if (source?.data.kind !== 'image' || !source.data.mediaUrl) throw new Error('图片编辑原图已失效')
@@ -1790,10 +1818,16 @@ export function useCanvasProjectWorkspace(
         if (source?.data.kind !== 'video' || !source.data.mediaUrl) throw new Error('源视频节点已失效')
         videoToolSourceVersion = baselineRef.current.get(source.id)?.version
         if (!videoToolSourceVersion) throw new Error('源视频节点尚未保存')
-        videoToolSourceResourceId = resourceFromNode(source, 'VIDEO') ?? await registerTaskResult(source, 'VIDEO')
+        const quotedSource = videoTool.sourceResourceId == null
+          ? undefined : resourcesRef.current.get(videoTool.sourceResourceId)
+        videoToolSourceResourceId = quotedSource?.mediaType === 'VIDEO'
+          && canvasResourceMatchesNodeMedia(quotedSource, source.data)
+          ? String(quotedSource.resourceId)
+          : resourceFromNode(source, 'VIDEO') ?? await registerTaskResult(source, 'VIDEO')
         if (!videoToolSourceResourceId) throw new Error('源视频未登记为当前工作区资源')
-        if ((videoTool.sourceExpectedVersion != null && videoTool.sourceExpectedVersion !== videoToolSourceVersion)
-          || (videoTool.sourceResourceId != null && videoTool.sourceResourceId !== videoToolSourceResourceId)) {
+        refreshVideoToolQuote = videoTool.sourceExpectedVersion != null && videoTool.sourceExpectedVersion !== videoToolSourceVersion
+        if ((videoTool.sourceResourceId != null || refreshVideoToolQuote)
+          && videoTool.sourceResourceId !== videoToolSourceResourceId) {
           throw new Error('源视频已变化，请重新报价')
         }
         candidates.push({ resourceId: videoToolSourceResourceId, title: '源视频', mediaType: 'VIDEO', role: 'REFERENCE' })
@@ -1910,7 +1944,8 @@ export function useCanvasProjectWorkspace(
           ? (await canvasUserModelListByFuncCodes(['canvas.text.image_describe'], String(detail.projectId)))
               .find(group => group.funcCode === 'canvas.text.image_describe')?.models ?? []
           : kind === 'audio'
-          ? (await canvasUserModelListByFuncCodes(['canvas.audio.generate'], String(detail.projectId))).find(group => group.funcCode === 'canvas.audio.generate')?.models ?? []
+          ? (await canvasUserModelListByFuncCodes([node.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'], String(detail.projectId)))
+              .find(group => group.funcCode === (node.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'))?.models ?? []
           : await canvasUserModelList({ modelType: 'text' })
         const selected = models.find((model) => model.modelCode === node.data.model)
         generationModel = selected
@@ -1994,6 +2029,7 @@ export function useCanvasProjectWorkspace(
         const requestBody = kind === 'audio' ? {
           workspaceId, objectId: nodeId, expectedVersion: object.version, sessionId, lockToken,
           operationId: clientRequestId,
+          funcCode: node.data.generationOptions?.audioFunction,
           resourceIds: prepared.references.map(reference => reference.resourceId),
           request: {
             modelCode: node.data.model!, capabilityCode: capabilityCode!,
@@ -2070,6 +2106,12 @@ export function useCanvasProjectWorkspace(
             : userGenerationVideo(requestBody as UserVideoGenerationRequest)
         let response: { task: UserGenerationTask | CanvasTaskProjection } | null = null
         try {
+          if (videoTool && refreshVideoToolQuote) {
+            const body = requestBody as Extract<typeof requestBody, { videoTool: object }>
+            await canvasQuoteVideoTool({
+              workspaceId, resourceIds: body.resourceIds, videoTool: body.videoTool, request: body.request
+            })
+          }
           if (videoTool && (!live() || baselineRef.current.get(videoTool.sourceNodeId)?.version !== videoToolSourceVersion)) {
             throw new Error('视频工具输入已变化，请重新报价')
           }

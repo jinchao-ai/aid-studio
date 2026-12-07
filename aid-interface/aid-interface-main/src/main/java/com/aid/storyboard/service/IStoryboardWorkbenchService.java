@@ -29,6 +29,9 @@ import com.aid.billing.vo.BillingQuoteVO;
  */
 public interface IStoryboardWorkbenchService {
 
+    com.aid.media.dto.MediaAudioGenerateRequest prepareVideoSoundtrack(
+            com.aid.storyboard.dto.StoryboardSoundtrackRequest input, Long userId);
+
     /**
      * 查询分镜列表
      *

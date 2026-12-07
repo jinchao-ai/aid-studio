@@ -215,10 +215,7 @@ public class AssistantMediaBillingQuoteServiceImpl implements AssistantMediaBill
             // Match the existing trusted validator's metadata-derived fields from the freshly
             // re-read exact owned records, not any caller duration or a fixed trusted boolean.
             var options=new java.util.LinkedHashMap<String,Object>(request.getOptions()==null?java.util.Map.of():request.getOptions());
-            var durations=current.stream().map(value->java.math.BigDecimal.valueOf(value.getDurationMs())
-                    .divide(java.math.BigDecimal.valueOf(1000))).toList();
-            var total=durations.stream().reduce(java.math.BigDecimal.ZERO,java.math.BigDecimal::add);
-            options.put("referenceVideoDurations",durations);options.put("referenceVideoSeconds",total);options.put("inputVideoSeconds",total);
+            com.aid.media.util.ReferenceVideoTiming.applyToOptions(options, current);
             request.setOptions(options);
             prepared=new PreparedMediaBillingInput(prepared.modelConfig(),com.aid.billing.util.BillingInputExtractor.fromVideoRequest(request,prepared.modelConfig()));
         }

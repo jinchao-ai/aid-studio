@@ -17,6 +17,7 @@ public final class OfficialAudioConstraints {
         switch (vendor) {
             case "mureka" -> mureka(operation, config, body);
             case "seed" -> seed(body);
+            case SeedAudioArkRequest.VENDOR -> { /* Validated against the Ark content and attachment contracts. */ }
             case "minimax" -> minimax(operation, config, body);
             case "elevenlabs" -> eleven(operation, config, body);
             case "sonilo" -> sonilo(operation, body);

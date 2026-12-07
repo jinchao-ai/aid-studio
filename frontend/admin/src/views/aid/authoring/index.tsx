@@ -117,6 +117,7 @@ import SkillPackageManager from '@/views/aid/skill/SkillPackageManager';
 import { isSafeReferencePath, MAX_REFERENCE_PATH_LENGTH } from '@/views/aid/skill/skillPackageUtils';
 import RuntimeAgentResponsePolicyFields from '@/views/aid/assistant/RuntimeAgentResponsePolicyFields';
 import { normalizeRuntimeAgentResponsePolicy } from '@/views/aid/assistant/runtimeAgentResponsePolicy';
+import { removableAgentModels } from '@/views/aid/assistant/runtimeAgentModelOptions';
 import {
   collectPackageDocumentReferences,
   renamePackageDocument,
@@ -231,8 +232,8 @@ function modelOptionLabel(model: SkillTextModelOption) {
       <Avatar size="small" src={model.modelLogo || model.providerLogo} />
       <span>{model.modelName || model.modelCode}</span>
       <Text type="secondary">{model.providerName || model.modelCode}</Text>
-      <Tag color={billing?.isFree ? 'success' : undefined}>
-        {billing?.isFree ? '免费' : billing?.billingDesc || '价格未配置'}
+      <Tag color={!model.available ? 'warning' : billing?.isFree ? 'success' : undefined}>
+        {!model.available ? model.unavailableReason || '模型不可用' : billing?.isFree ? '免费' : billing?.billingDesc || '价格未配置'}
       </Tag>
     </Space>
   );
@@ -376,6 +377,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
   const [referenceForm] = Form.useForm<{ filePath: string; resourceKey: string }>();
   const [moderationForm] = Form.useForm<{ reason: string }>();
   const [agentAdvancedForm] = Form.useForm<AgentAdvancedValues>();
+  const advancedSelectedModelCodes = Form.useWatch('selectableModelCodes', agentAdvancedForm) || [];
   const advancedSelectedSkillVersionIds = Form.useWatch('selectedSkillVersionIds', agentAdvancedForm) || [];
   const advancedSelectedToolCodes = Form.useWatch('selectedToolCodes', agentAdvancedForm) || [];
 
@@ -2839,12 +2841,15 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
                   mode="multiple"
                   showSearch
                   optionFilterProp="searchText"
-                  options={agentModels.map((model) => ({
+                  options={removableAgentModels(agentModels, advancedSelectedModelCodes).map((model) => ({
                     value: model.modelCode,
-                    disabled: !model.available,
                     searchText: `${model.modelName || ''} ${model.modelCode} ${model.providerName || ''}`,
                     label: modelOptionLabel(model)
                   }))}
+                  onChange={(codes: string[]) => {
+                    const defaultCode = agentAdvancedForm.getFieldValue('defaultModelCode');
+                    if (!codes.includes(defaultCode)) agentAdvancedForm.setFieldValue('defaultModelCode', undefined);
+                  }}
                 />
               </Form.Item>
             </Col>
@@ -2853,9 +2858,8 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
                 <Select
                   showSearch
                   optionFilterProp="searchText"
-                  options={agentModels.map((model) => ({
+                  options={agentModels.filter((model) => model.available && advancedSelectedModelCodes.includes(model.modelCode)).map((model) => ({
                     value: model.modelCode,
-                    disabled: !model.available,
                     searchText: `${model.modelName || ''} ${model.modelCode} ${model.providerName || ''}`,
                     label: modelOptionLabel(model)
                   }))}

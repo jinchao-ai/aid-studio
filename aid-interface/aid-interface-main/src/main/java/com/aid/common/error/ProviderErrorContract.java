@@ -6,6 +6,7 @@ import com.alibaba.fastjson2.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Known provider error fields only: request IDs, echoed prompts and metadata are not error evidence.
@@ -14,11 +15,27 @@ import java.util.Locale;
  * developers.openai.com/api/docs/guides/image-generation.
  */
 final class ProviderErrorContract {
+    private static final String VIDEO_TASK_CONSTRAINT = "invalidparameter.tasktypeconstraint";
+    private static final String VIDEO_TASK_MISMATCH = "invalidparameter.tasktypemismatch";
+    // Synchronous submissions keep an error-code prefix after sanitizing the response.
+    private static final Pattern VIDEO_TASK_ERROR_PREFIX = Pattern.compile(
+            "^(?:HTTP [1-5][0-9]{2}: )?(InvalidParameter\\.TaskType(?:Constraint|Mismatch))(?=:|$)",
+            Pattern.CASE_INSENSITIVE);
+
     private ProviderErrorContract() {}
 
     static TaskErrorResult classify(String raw) {
+        if (raw != null && !raw.startsWith("{")) {
+            var prefix = VIDEO_TASK_ERROR_PREFIX.matcher(raw);
+            if (prefix.find()) {
+                return classifyVideoTaskType(raw, prefix.group(1).toLowerCase(Locale.ROOT));
+            }
+        }
         for (String code : codes(raw)) {
             String fullCode = code.toLowerCase(Locale.ROOT);
+            if (VIDEO_TASK_CONSTRAINT.equals(fullCode) || VIDEO_TASK_MISMATCH.equals(fullCode)) {
+                return classifyVideoTaskType(raw, fullCode);
+            }
             String key = fullCode.split("\\.", 2)[0];
             if (fullCode.equals("inputimagesensitivecontentdetected.privacyinformation")
                     || fullCode.equals("inputvideosensitivecontentdetected.privacyinformation")) {
@@ -54,6 +71,27 @@ final class ProviderErrorContract {
             if (type != null) return TaskErrorResult.of(type, raw);
         }
         return null;
+    }
+
+    private static TaskErrorResult classifyVideoTaskType(String raw, String code) {
+        TaskErrorResult result = TaskErrorResult.of(TaskErrorCode.MODEL_PARAMETER_INCOMPATIBLE, raw);
+        if (VIDEO_TASK_MISMATCH.equals(code)) {
+            result.setUserMessage("提示词与所选视频模式不一致，请确认是参考生视频、视频编辑还是视频延长。");
+            return result;
+        }
+        String detail = errorText(raw).toLowerCase(Locale.ROOT);
+        boolean editing = detail.contains("video edit") || detail.contains("视频编辑");
+        boolean extending = detail.contains("video extend") || detail.contains("video extension") || detail.contains("视频延长");
+        String message;
+        if (editing && !extending) {
+            message = "模型将请求识别为视频编辑。请让画面比例和时长跟随原视频，并使用 4–30 秒的参考视频。";
+        } else if (extending && !editing) {
+            message = "模型将请求识别为视频延长。请使用视频延长模式，并让画面比例跟随原视频。";
+        } else {
+            message = "生成设置与视频模式不匹配，请检查参考视频、画面比例和时长。";
+        }
+        result.setUserMessage(message);
+        return result;
     }
 
     static String errorText(String raw) {

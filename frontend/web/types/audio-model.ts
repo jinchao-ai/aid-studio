@@ -28,7 +28,7 @@ export interface AudioSchema {
 }
 
 export interface AudioFileContract {
-  mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'
+  mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'FILE'
   formats?: string[]
   maxFileSizeMb?: number
   minDurationSeconds?: number

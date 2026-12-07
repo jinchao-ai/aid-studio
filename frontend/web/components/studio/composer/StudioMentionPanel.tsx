@@ -1,7 +1,7 @@
 'use client'
 
 /* eslint-disable @next/next/no-img-element -- 引用面板需预览 blob / 运行时素材 URL。 */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStudioComposerPresentation } from './studioComposerPresentationContext'
 import {
@@ -10,15 +10,15 @@ import {
   FileTextOutlined,
   PictureOutlined,
   PlaySquareOutlined,
-  RightOutlined,
   SearchOutlined,
   UpOutlined
 } from '@ant-design/icons'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode, StudioComposerRef, StudioMediaKind, StudioSavedAsset } from '@/types/studio'
+import { studioImageOrdinalIndex } from '@/utils/studio/studioComposerImageOrder'
 import { studioComposerRefFromAsset } from '@/utils/studio/studioConnectionReference'
 import { hasStudioMentionableContent, studioNodeToComposerRef } from '@/utils/studio/studioReferencePicker'
-import type { StudioMentionPanelAnchor } from '@/utils/studio/studioMentionAnchor'
+import { resolveStudioMentionPanelAnchor } from '@/utils/studio/studioMentionAnchor'
 import './studio-canvas-dropdown.css'
 import { StudioCanvasCollapse } from '@/components/studio/canvas/StudioCanvasCollapse'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
@@ -94,19 +94,43 @@ function candidateFromAsset(asset: StudioSavedAsset): MentionCandidate {
 }
 
 function MentionPreview({ candidate }: { candidate: MentionCandidate }) {
-  if (candidate.previewUrl && (candidate.mediaKind === 'image' || candidate.ref.kind === 'node' && candidate.ref.mediaKind === 'image')) {
-    return <img src={candidate.previewUrl} alt="" />
+  if (candidate.previewUrl && candidate.mediaKind === 'image') {
+    return <img src={candidate.previewUrl} alt="" loading="lazy" />
   }
   if (candidate.previewUrl && candidate.mediaKind === 'video') {
     return <video src={candidate.previewUrl} muted preload="metadata" />
   }
-  return <i>{previewIcon(candidate.mediaKind)}</i>
+  return previewIcon(candidate.mediaKind)
+}
+
+function MentionRow({ item, onSelect }: {
+  item: MentionCandidate
+  onSelect: (ref: StudioComposerRef) => void
+}) {
+  return (
+    <StudioCanvasTooltip title={item.title} anchorToChild placement="top">
+      <button
+        type="button"
+        className="studio-mention-panel__row"
+        onMouseDown={(event) => { if (event.button === 0) event.preventDefault() }}
+        onClick={() => onSelect(item.ref)}
+      >
+        <i className="studio-mention-panel__preview" aria-hidden="true"><MentionPreview candidate={item} /></i>
+        <span className="studio-mention-panel__label">
+          <strong>{item.title}</strong>
+          {item.subtitle ? <small>{item.subtitle}</small> : null}
+        </span>
+      </button>
+    </StudioCanvasTooltip>
+  )
 }
 
 export function StudioMentionPanel({
   target,
   query,
-  anchor,
+  resolveNumberedImages,
+  rect,
+  getEditorElement,
   onSelect,
   onDismiss,
   onQueryChange,
@@ -114,39 +138,76 @@ export function StudioMentionPanel({
 }: {
   target: StudioCanvasNode
   query: string
-  anchor: StudioMentionPanelAnchor
+  resolveNumberedImages?: () => StudioComposerRef[]
+  rect: DOMRect
+  getEditorElement: () => HTMLElement | undefined
   onSelect: (ref: StudioComposerRef) => void
-  onDismiss: () => void
+  onDismiss: (restoreFocus?: boolean) => void
   onQueryChange: (query: string) => void
   exiting?: boolean
 }) {
   const assets = useStudioUiStore((state) => state.savedAssets)
   const presentation = useStudioComposerPresentation()
-  /** 面板挂载时拍快照，避免打开期间跟整表 nodes 订阅。 */
+  // The editor owns the pending range. The popup only owns candidate search and focus.
   const [nodes] = useState(() => useStudioUiStore.getState().nodes)
-  const [panelSearch, setPanelSearch] = useState(query)
   const [activeCategory, setActiveCategory] = useState<MentionCategory>('image')
   const [referencedCollapsed, setReferencedCollapsed] = useState(false)
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
   const rootRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const keyword = query.trim().toLowerCase()
+  const ordinal = resolveNumberedImages ? studioImageOrdinalIndex(keyword) : undefined
+  const anchor = resolveStudioMentionPanelAnchor(rect, viewport)
+  const numberedRef = ordinal === undefined ? undefined : resolveNumberedImages?.()[ordinal - 1]
 
   useEffect(() => {
-    setPanelSearch(query)
-    if (!query.trim()) setActiveCategory('image')
-  }, [query])
+    const resize = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0
+  }, [activeCategory, keyword])
 
   useEffect(() => {
     if (exiting) return
     const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Node)) return
-      if (rootRef.current?.contains(event.target)) return
-      if (event.target instanceof HTMLElement && event.target.closest('textarea')) return
-      if (event.target instanceof HTMLElement && event.target.closest('.studio-composer-mention')) return
+      const target = event.target
+      if (!(target instanceof Node) || rootRef.current?.contains(target) || getEditorElement()?.contains(target)) return
       onDismiss()
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      const root = rootRef.current
+      const target = event.target
+      if (!root || !(target instanceof HTMLElement) || event.isComposing || event.defaultPrevented
+        || event.ctrlKey || event.altKey || event.metaKey) return
+      const inside = root.contains(target)
+      if (!inside && !getEditorElement()?.contains(target)) return
       if (event.key === 'Escape') {
         event.preventDefault()
-        onDismiss()
+        event.stopPropagation()
+        onDismiss(inside)
+        return
+      }
+      const rows = [...root.querySelectorAll<HTMLButtonElement>('.studio-mention-panel__row')]
+        .filter(row => !row.closest('[inert]'))
+      const index = rows.indexOf(target as HTMLButtonElement)
+      if (event.key === 'Enter' && !event.shiftKey && (target instanceof HTMLInputElement || !inside)) {
+        // An empty candidate list must never submit the surrounding composer.
+        event.preventDefault()
+        event.stopPropagation()
+        rows[0]?.click()
+      } else if (event.key === 'ArrowDown' || (event.key === 'ArrowUp' && inside)) {
+        if (!rows.length) return
+        event.preventDefault()
+        event.stopPropagation()
+        const direction = event.key === 'ArrowDown' ? 1 : -1
+        const next = index < 0 ? 0 : Math.max(0, Math.min(index + direction, rows.length - 1))
+        rows[next].focus()
+      } else if (event.key === 'Tab' && !inside && !event.shiftKey) {
+        event.preventDefault()
+        root.querySelector('input')?.focus()
       }
     }
     window.addEventListener('pointerdown', onPointerDown, true)
@@ -155,158 +216,105 @@ export function StudioMentionPanel({
       window.removeEventListener('pointerdown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [onDismiss, exiting])
+  }, [exiting, getEditorElement, onDismiss])
 
-  const keyword = panelSearch.trim().toLowerCase()
+  const groups = useMemo(() => {
+    if (ordinal !== undefined) return { referenced: [], available: [] }
+    const referencedIds = new Set((target.data.composerRefs ?? []).map(ref => ref.nodeId))
+    const referenced: MentionCandidate[] = []
+    const available: MentionCandidate[] = []
+    for (const node of nodes) {
+      if (node.id === target.id || !hasStudioMentionableContent(node)) continue
+      if (keyword && !node.data.title.toLowerCase().includes(keyword)) continue
+      if (!keyword && referencedIds.has(node.id)) referenced.push(candidateFromNode(node))
+      else if (keyword || matchesCategory(node, activeCategory)) available.push(candidateFromNode(node))
+    }
+    for (const asset of assets) {
+      if (keyword ? asset.title.toLowerCase().includes(keyword) : matchesAssetCategory(asset, activeCategory)) {
+        available.push(candidateFromAsset(asset))
+      }
+    }
+    if (keyword) {
+      const isExact = (item: MentionCandidate) => item.title.toLowerCase() === keyword
+      available.sort((left, right) => Number(isExact(right)) - Number(isExact(left)))
+    }
+    return { referenced, available }
+  }, [activeCategory, assets, keyword, nodes, ordinal, target.data.composerRefs, target.id])
 
-  const referenced = useMemo(() => {
-    const ids = new Set((target.data.composerRefs ?? []).map((ref) => ref.nodeId).filter(Boolean))
-    return nodes
-      .filter((node) => ids.has(node.id) && node.id !== target.id && hasStudioMentionableContent(node))
-      .map(candidateFromNode)
-      .filter((item) => !keyword || item.title.toLowerCase().includes(keyword))
-  }, [keyword, nodes, target.data.composerRefs, target.id])
+  const available = numberedRef ? [{
+    id: numberedRef.id, title: numberedRef.title, subtitle: '第 ' + ordinal + ' 张参考图',
+    mediaKind: numberedRef.mediaKind, previewUrl: numberedRef.previewUrl, ref: numberedRef
+  }] : groups.available
+  const canCollapse = groups.referenced.length > REFERENCED_COLLAPSE_THRESHOLD
+  const showReferenced = !canCollapse || !referencedCollapsed
 
-  useEffect(() => {
-    if (referenced.length <= REFERENCED_COLLAPSE_THRESHOLD) setReferencedCollapsed(false)
-  }, [referenced.length])
-
-  const searchResults = useMemo(() => {
-    if (!keyword) return []
-    const nodeItems = nodes
-      .filter((node) => node.id !== target.id && hasStudioMentionableContent(node))
-      .map(candidateFromNode)
-      .filter((item) => item.title.toLowerCase().includes(keyword))
-    const assetItems = assets
-      .map(candidateFromAsset)
-      .filter((item) => item.title.toLowerCase().includes(keyword))
-    return [...nodeItems, ...assetItems]
-  }, [assets, keyword, nodes, target.id])
-
-  const categoryItems = useMemo(() => {
-    const nodeItems = nodes
-      .filter((node) => node.id !== target.id && matchesCategory(node, activeCategory) && hasStudioMentionableContent(node))
-      .map(candidateFromNode)
-      .filter((item) => !keyword || item.title.toLowerCase().includes(keyword))
-    const assetItems = assets
-      .filter((asset) => matchesAssetCategory(asset, activeCategory))
-      .map(candidateFromAsset)
-      .filter((item) => !keyword || item.title.toLowerCase().includes(keyword))
-    return [...nodeItems, ...assetItems]
-  }, [activeCategory, assets, keyword, nodes, target.id])
-
-  const secondaryTitle = keyword
-    ? `搜索「${panelSearch.trim()}」`
-    : CATEGORIES.find((item) => item.key === activeCategory)?.label
-
-  const secondaryItems = keyword ? searchResults : categoryItems
-  const showReferencedCollapse = referenced.length > REFERENCED_COLLAPSE_THRESHOLD
-  const referencedVisible = !referencedCollapsed || !showReferencedCollapse
-
-  const panel = (
+  return createPortal(
     <div
       ref={rootRef}
-      className={`studio-mention-panel studio-mention-panel--${anchor.placement}${exiting ? ' is-exiting' : ''}`}
+      className={'studio-mention-panel studio-mention-panel--' + anchor.placement + (exiting ? ' is-exiting' : '')}
       inert={exiting}
       aria-hidden={exiting}
-      role="listbox"
+      role="group"
       aria-label="引用素材"
-      style={{ left: anchor.left, top: anchor.top }}
+      style={{ left: anchor.left, top: anchor.top, width: anchor.width }}
+      onBlur={(event) => {
+        const next = event.relatedTarget
+        if (!exiting && next && !event.currentTarget.contains(next) && !getEditorElement()?.contains(next)) onDismiss()
+      }}
     >
-      <div className="studio-mention-panel__menu">
-        <div
-          className="studio-pane-context-menu__root studio-mention-panel__primary studio-canvas-popover-scroll"
-          style={{ maxHeight: anchor.maxHeight }}
-        >
-          <label className="studio-mention-panel__search">
-          <SearchOutlined />
-          <input
-            value={panelSearch}
-            placeholder="搜索"
-            onChange={(event) => {
-              setPanelSearch(event.target.value)
-              onQueryChange(event.target.value)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                onDismiss()
-              }
-            }}
-          />
+      <div
+        className="studio-pane-context-menu__root studio-mention-panel__menu"
+        style={{ maxHeight: anchor.maxHeight }}
+      >
+        <label className="studio-mention-panel__search">
+          <SearchOutlined aria-hidden="true" />
+          <input value={query} aria-label="搜索素材" placeholder="搜索素材" onChange={(event) => onQueryChange(event.target.value)} />
         </label>
-
-        {referenced.length ? (
-          <>
-            <div className="studio-mention-panel__heading studio-mention-panel__heading--row">
-              <span>已引用</span>
-              {showReferencedCollapse ? (
-                <button
-                  type="button"
-                  className="studio-mention-panel__collapse"
-                  aria-label={referencedCollapsed ? '展开已引用' : '折叠已引用'}
-                  aria-expanded={!referencedCollapsed}
-                  onClick={() => setReferencedCollapsed((value) => !value)}
-                >
-                  {referencedCollapsed ? <DownOutlined /> : <UpOutlined />}
-                </button>
-              ) : null}
-            </div>
-            <StudioCanvasCollapse open={referencedVisible}>
-              <div className="studio-mention-panel__references">{referenced.map((item) => (
-                <button key={item.id} type="button" onClick={() => onSelect(item.ref)}>
-                  <i><MentionPreview candidate={item} /></i>
-                  <StudioCanvasTooltip title={item.title} placement="right"><span><strong>{item.title}</strong></span></StudioCanvasTooltip>
-                </button>
-              ))}</div>
-            </StudioCanvasCollapse>
-          </>
-        ) : null}
-
-        <div className="studio-mention-panel__heading">素材引用</div>
-        {CATEGORIES.map((category) => {
-          const Icon = category.icon
-          return (
-            <button
-              key={category.key}
-              type="button"
-              className={activeCategory === category.key && !keyword ? 'is-active' : ''}
-              onMouseEnter={() => setActiveCategory(category.key)}
-              onFocus={() => setActiveCategory(category.key)}
-              onClick={() => setActiveCategory(category.key)}
-            >
-              <i><Icon /></i>
-              <span>{category.label}</span>
-              <RightOutlined className="studio-pane-context-menu__arrow" />
+        <div className="studio-mention-panel__categories" role="group" aria-label="素材类型">
+          {CATEGORIES.map(({ key, label, icon: Icon }) => (
+            <button key={key} type="button" aria-pressed={!keyword && activeCategory === key} onClick={() => {
+              setActiveCategory(key)
+              if (keyword) onQueryChange('')
+            }}>
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
             </button>
-          )
-        })}
-      </div>
-
-      {(keyword || activeCategory) ? (
-        <div
-          className="studio-pane-context-menu__flyout studio-mention-panel__secondary studio-mention-panel__secondary--open studio-canvas-popover-scroll"
-          aria-label="素材列表"
-          style={{ maxHeight: anchor.maxHeight }}
-        >
-          {secondaryTitle ? <div className="studio-mention-panel__heading">{secondaryTitle}</div> : null}
-          {secondaryItems.length ? secondaryItems.map((item) => (
-            <button key={item.id} type="button" onClick={() => onSelect(item.ref)}>
-              <i><MentionPreview candidate={item} /></i>
-              <span>
-                <strong>{item.title}</strong>
-                {item.subtitle ? <small>{item.subtitle}</small> : null}
-              </span>
-            </button>
-          )) : (
-            <div className="studio-mention-panel__empty">暂无可用素材</div>
-          )}
+          ))}
         </div>
-      ) : null}
+        <div ref={listRef} className="studio-mention-panel__results studio-canvas-popover-scroll">
+          {groups.referenced.length > 0 ? (
+            <>
+              <div className="studio-mention-panel__heading">
+                <span>已引用</span>
+                {canCollapse ? (
+                  <button
+                    type="button"
+                    aria-label={showReferenced ? '折叠已引用' : '展开已引用'}
+                    aria-expanded={showReferenced}
+                    onClick={() => setReferencedCollapsed(showReferenced)}
+                  >
+                    {showReferenced ? <UpOutlined /> : <DownOutlined />}
+                  </button>
+                ) : null}
+              </div>
+              <StudioCanvasCollapse open={showReferenced}>
+                {groups.referenced.map(item => <MentionRow key={item.id} item={item} onSelect={onSelect} />)}
+              </StudioCanvasCollapse>
+            </>
+          ) : null}
+          {available.length > 0 ? (
+            <>
+              {groups.referenced.length > 0 ? <div className="studio-mention-panel__heading">其他素材</div> : null}
+              {available.map(item => <MentionRow key={item.id} item={item} onSelect={onSelect} />)}
+            </>
+          ) : groups.referenced.length === 0 ? (
+            <div className="studio-mention-panel__empty" role="status">
+              {ordinal !== undefined ? '当前节点没有这张参考图' : keyword ? '未找到匹配素材' : '暂无可用素材'}
+            </div>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </div>,
+    presentation?.centered ? presentation.getOverlayContainer() ?? document.body : document.body
   )
-
-  if (typeof document === 'undefined') return null
-  return createPortal(panel, presentation?.centered ? presentation.getOverlayContainer() ?? document.body : document.body)
 }

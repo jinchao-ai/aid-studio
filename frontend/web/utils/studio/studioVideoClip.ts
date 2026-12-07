@@ -45,11 +45,12 @@ export function moveStudioVideoClipRange(
   return { ...normalized, startSeconds: start, endSeconds: start + span }
 }
 
-export function formatStudioVideoTime(seconds: number): string {
+export function formatStudioVideoTime(seconds: number, precision = 0): string {
   const total = Math.max(0, Number.isFinite(seconds) ? seconds : 0)
-  const minutes = Math.floor(total / 60)
-  const wholeSeconds = Math.floor(total % 60)
-  return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}`
+  const time = precision ? Number(total.toFixed(precision)) : Math.floor(total)
+  const minutes = Math.floor(time / 60)
+  const secondLength = precision ? 3 + precision : 2
+  return String(minutes).padStart(2, '0') + ':' + (time % 60).toFixed(precision).padStart(secondLength, '0')
 }
 
 export function formatStudioVideoClipRange(range: StudioVideoClipRange): string {

@@ -61,8 +61,13 @@ export default function ModelRouteCapabilityEditor({ definition, route, modelTyp
         ['officialSharedVoiceIds', 'ElevenLabs 共享音色 ID'],
         ['officialSharedDictionaryIds', 'ElevenLabs 共享发音词典 ID'],
         ['officialSharedVocalIds', 'Mureka 共享参考音色 ID'],
-        ['officialSharedSeedSpeakerIds', 'Seed 共享 speaker ID']
-      ].filter(([field]) => route.protocol === 'elevenlabs-audio' ? field.includes('Voice') || field.includes('Dictionary') : route.protocol === 'mureka-audio' ? field.includes('Vocal') : route.protocol === 'seed-audio' ? field.includes('Seed') : false)
+        ['officialSharedSeedSpeakerIds', 'Seed 共享 speaker ID'],
+        ['officialSharedSeedFileIds', 'Seed Audio 1.5 共享音色文件 ID']
+      ].filter(([field]) => route.protocol === 'elevenlabs-audio' ? field.includes('Voice') || field.includes('Dictionary')
+        : route.protocol === 'mureka-audio' ? field.includes('Vocal')
+        : route.protocol === 'seed-audio' ? field === 'officialSharedSeedSpeakerIds'
+        : route.protocol === 'seed-ark-audio' && route.capability?.officialAudioOperation?.toString().endsWith('_reference')
+          && field.includes('Seed'))
         .map(([field, label]) => <Form.Item key={field} label={label} extra="填写已在当前上游账号核验、允许本站用户使用的资源标识。">
           <Select mode="tags" aria-label={label} value={Array.isArray(route.capability?.[field]) ? route.capability[field] as string[] : []}
             onChange={(values) => patchCapability({ [field]: Array.from(new Set(values.map((value) => value.trim()).filter(Boolean))) })} />

@@ -144,12 +144,14 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
         }
         JsonNode root = ProviderResponseHelper.readTree(raw);
         JsonNode task = root == null ? null : root.path("task");
+        if (root != null && !task.isObject() && providerTaskId.equals(text(root, "id"))) task = root;
         if (task == null || !task.isObject()) {
             log.warn("MiniMax H3 query response missing task object, taskId={}", providerTaskId);
             return anomaly(raw, "上游响应缺少任务数据", null);
         }
+        boolean regeneration = "video_enhance".equals(platformModelCode);
         if (!StrUtil.equals(StrUtil.trim(realModelCode), text(task, "model"))
-            || !"generation".equals(text(task, "task_type"))
+            || !(regeneration ? "regeneration" : "generation").equals(text(task, "task_type"))
             || !"video".equals(text(task, "modality"))) {
             log.warn("MiniMax H3 query task contract mismatch, taskId={}", providerTaskId);
             return anomaly(raw, "上游返回非视频生成任务", text(task, "status"));
@@ -257,7 +259,7 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
             || "start_end_to_video".equals(modelCode)) {
             return knownSceneInputUsage(videoSeconds, imageCount, 2);
         }
-        if (MinimaxH3Constants.MODEL_REFERENCE.equals(modelCode)
+        if ("video_enhance".equals(modelCode) || MinimaxH3Constants.MODEL_REFERENCE.equals(modelCode)
             || "reference_to_video".equals(modelCode)) {
             return videoSeconds != null && imageCount != null
                 ? new InputUsage(videoSeconds, imageCount) : null;
@@ -292,7 +294,7 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
             .build();
     }
 
-    private HttpResult doPost(String url, String apiKey, String body) {
+    protected HttpResult doPost(String url, String apiKey, String body) {
         try (HttpResponse response = HttpRequest.post(url)
             .header("Authorization", MinimaxH3Constants.AUTH_PREFIX + apiKey.trim())
             .header("Content-Type", "application/json")
@@ -350,14 +352,14 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
         }
     }
 
-    private static void requireApiKey(String apiKey) {
+    protected static void requireApiKey(String apiKey) {
         if (StrUtil.isBlank(apiKey)) {
             log.warn("MiniMax H3 API key is missing");
             throw com.aid.media.provider.ProviderSubmissionFailures.notSent("MiniMax密钥未配置");
         }
     }
 
-    private record HttpResult(int statusCode, String body) {
+    protected record HttpResult(int statusCode, String body) {
     }
 
     private record InputUsage(int videoSeconds, int imageCount) {

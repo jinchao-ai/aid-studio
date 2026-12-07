@@ -40,6 +40,7 @@ export interface StoryboardVideoViewSharedProps {
   onRemovePanel: (index: number) => void
   onJumpToScriptWithImageModal: (index: number) => void
   onJumpToDubbingWithModal: (index: number) => void
+  onOpenSoundtrack: (index: number) => void
   onRegeneratePanel: (index: number) => void
   resolveRegeneratePanelBillingRequest: (index: number) => Promise<BillingQuoteRequest | null>
   onCancelStoryboardVideo: (index: number) => void

@@ -1,5 +1,6 @@
 package com.aid.runtime.legacy.dto;
 
+import com.aid.runtime.dto.RuntimeAgentRequests;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -100,7 +101,9 @@ public final class LegacyRuntimeAgentRequests {
     @Data public static class Publish {
         @NotNull @Positive private Long draftId;
         @NotBlank @Pattern(regexp = "[0-9a-f]{64}") private String draftDigest;
-        @NotBlank @Pattern(regexp = "[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?")
+        @NotBlank(message = "请输入 Agent 版本号")
+        @Pattern(regexp = RuntimeAgentRequests.PACKAGE_VERSION_PATTERN,
+                message = RuntimeAgentRequests.PACKAGE_VERSION_FORMAT_MESSAGE)
         private String versionCode;
     }
 

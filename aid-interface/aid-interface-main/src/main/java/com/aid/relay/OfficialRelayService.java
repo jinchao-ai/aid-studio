@@ -174,7 +174,7 @@ public class OfficialRelayService {
             boolean selected = value != null && value.selected();
             boolean authorized = credential != null && credential.valid() && credential.models().contains(entry.upstream());
             boolean displayed = model != null && (value == null ? authorized : value.displayed());
-            String available = reason(true, credential, entry, model, selected, model != null && bound.contains(model.getId()));
+            String available = reason(true, credential, entry, model, owner, selected, model != null && bound.contains(model.getId()));
             if (("ACTIVE".equals(available) || "UNBOUND".equals(available))
                     && capabilityRoutes.stream().anyMatch(CapabilityRoute::available)) restore++;
             rows.add(new Row(model == null ? null : model.getId().toString(), model == null ? null : model.getProviderId().toString(),
@@ -243,7 +243,7 @@ public class OfficialRelayService {
             Selection current = selection(providerId, modelId);
             if (current.version() != version) throw new ServiceException("中转设置已变化，请刷新后重试");
             if (selected) {
-                String state = reason(true, activeCredential(providerId, baseUrl(requireProvider(providerId))), entry, model, false, false);
+                String state = reason(true, activeCredential(providerId, baseUrl(requireProvider(providerId))), entry, model, owner, false, false);
                 if ("MODEL_DISABLED".equals(state) && activate) {
                     AidAiModel update = new AidAiModel();
                     update.setId(modelId);
@@ -253,6 +253,7 @@ public class OfficialRelayService {
                     if (models.updateAidAiModel(update) != 1) throw new ServiceException("模型启用失败");
                 } else if (!"OFF".equals(state)) {
                     throw new ServiceException(switch (state) {
+                        case "OWNER_DISABLED" -> owner.getProviderName() + " 官方厂商已关闭，请先开启厂商";
                         case "MODEL_DISABLED" -> "请先启用原模型";
                         case "NO_KEY" -> "请先连接Relay中转站";
                         case "KEY_INVALID" -> "中转 Key 无效";
@@ -360,7 +361,7 @@ public class OfficialRelayService {
         var capabilityIndex = definitions.definitionsByIds(new ArrayList<>(selectedIds));
         for (AidAiModel model : candidates) {
             if (selectedIds.contains(model.getId())
-                    && usable(credential, possible.get(model.getId()), model)
+                    && usable(credential, possible.get(model.getId()), model, ownerMap.get(model.getProviderId()))
                     && supportsAnyCapability(model, capabilityIndex.get(model.getId())))
                 result.add(model.getId());
         }
@@ -395,7 +396,7 @@ public class OfficialRelayService {
         for (AidAiModel model : candidates) {
             if (!selectedIds.contains(model.getId()) || !NORMAL.equals(model.getStatus())) continue;
             var entry = OfficialRelayDirectory.resolve(model, owners.get(model.getProviderId()));
-            if (entry != null && supportsAnyCapability(model, capabilities.get(model.getId()))) {
+            if (entry != null && !ownerDisabled(entry, owners.get(model.getProviderId())) && supportsAnyCapability(model, capabilities.get(model.getId()))) {
                 active.add(model.getId());
             }
         }
@@ -411,8 +412,9 @@ public class OfficialRelayService {
                 SELECT COUNT(*) FROM aid_ai_relay_selection WHERE provider_id=? AND model_id=? AND selected=1
                 """, Integer.class, relay.getId(), model.getId());
         if (selected == null || selected == 0) return null;
+        if (ownerDisabled(entry, owner)) throw new ServiceException(owner.getProviderName() + " 官方厂商已关闭，请联系管理员开启");
         Credential credential = activeCredential(relay.getId(), baseUrl(relay));
-        if (!usable(credential, entry, model)) return null;
+        if (!usable(credential, entry, model, owner)) return null;
         return config -> {
             applyCredential(config, credential, relay);
             config.setOfficialRelayUpstream(config.getRealModelCode());
@@ -435,7 +437,7 @@ public class OfficialRelayService {
                 JOIN aid_ai_relay_selection s ON s.provider_id=relay.id AND s.selected=1
                 JOIN aid_ai_model m ON m.id=s.model_id AND m.status='0' AND m.del_flag='0'
                 JOIN aid_ai_provider owner ON owner.id=m.provider_id AND owner.provider_category='OFFICIAL'
-                    AND owner.del_flag='0'
+                    AND owner.del_flag='0' AND owner.status='0'
                 JOIN aid_ai_relay_credential c ON c.id=(
                     SELECT latest.id FROM aid_ai_relay_credential latest WHERE latest.provider_id=relay.id
                     AND BINARY latest.base_url=BINARY COALESCE(NULLIF(relay.base_url,''),'https://api.aidstudio.com.cn')
@@ -725,14 +727,19 @@ public class OfficialRelayService {
         return capabilityRoutes(model, capabilities).stream().anyMatch(CapabilityRoute::available);
     }
 
-    private static boolean usable(Credential credential, OfficialRelayDirectory.Entry entry, AidAiModel model) {
-        String state = reason(true, credential, entry, model, true, true);
+    private static boolean ownerDisabled(OfficialRelayDirectory.Entry entry, AidAiProvider owner) {
+        return "OFFICIAL".equals(entry.kind()) && owner != null && !NORMAL.equals(owner.getStatus());
+    }
+
+    private static boolean usable(Credential credential, OfficialRelayDirectory.Entry entry, AidAiModel model, AidAiProvider owner) {
+        String state = reason(true, credential, entry, model, owner, true, true);
         return "ACTIVE".equals(state);
     }
 
     private static String reason(boolean enabled, Credential credential, OfficialRelayDirectory.Entry entry,
-                                 AidAiModel model, boolean selected, boolean bound) {
+                                 AidAiModel model, AidAiProvider owner, boolean selected, boolean bound) {
         if (!enabled) return "PROVIDER_DISABLED";
+        if (ownerDisabled(entry, owner)) return "OWNER_DISABLED";
         if (credential == null) return "NO_KEY";
         if (!credential.valid()) return "KEY_INVALID";
         if (!credential.models().contains(entry.upstream())) return "NOT_AUTHORIZED";

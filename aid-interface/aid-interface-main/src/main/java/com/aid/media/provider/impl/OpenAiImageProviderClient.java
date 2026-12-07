@@ -7,6 +7,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.aid.common.constant.HttpConstants;
 import com.aid.common.exception.ServiceException;
+import com.aid.media.provider.BoundedResponseBody;
+import com.aid.media.provider.MiniMaxH3ImageOptions;
+import com.aid.media.provider.MiniMaxH3ImageStream;
 import com.aid.common.utils.ProviderEndpointUtils;
 import com.aid.common.oss.entity.UploadResult;
 import com.aid.common.oss.factory.OssFactory;
@@ -86,6 +89,11 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
     @Override
     public void validateRequest(AiModelConfigVo modelConfig, MediaImageGenerateRequest request) {
         String model = resolveEffectiveModel(modelConfig, request);
+        if (com.aid.media.provider.MiniMaxH3ImageOptions.matches(model)) {
+            com.aid.media.provider.MiniMaxH3ImageOptions.resolve(request, resolveImageCount(request, modelConfig),
+                    !resolveReferenceImages(request, modelConfig).isEmpty());
+            return;
+        }
         validateGpt25Size(model, resolveSize(model, request));
         validateGpt25Quality(model,
                 getStringOption(request == null ? null : request.getOptions(), "quality"));
@@ -134,10 +142,13 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         try {
             // 单次 HTTP 超时按模型 capability_json.submitTimeoutSeconds 取值，缺省回退官方 300s 常量。
             int timeoutMs = SubmitTimeoutResolver.resolveMs(modelConfig, OpenAiImageConstants.IMAGE_TIMEOUT_MS);
+            boolean stream = MiniMaxH3ImageOptions.matches(model) && Boolean.TRUE.equals(body.get("stream"));
+            int count = resolveImageCount(request, modelConfig);
             HttpReply response = edit && useMultipartEdits(modelConfig, model)
                     ? doMultipart(url, apiKey, modelConfig.getAuthHeader(), modelConfig.getAuthPrefix(),
-                            body, images, request, timeoutMs)
-                    : doPost(url, apiKey, modelConfig.getAuthHeader(), modelConfig.getAuthPrefix(), json, timeoutMs);
+                            body, images, request, timeoutMs, stream, count)
+                    : doPost(url, apiKey, modelConfig.getAuthHeader(), modelConfig.getAuthPrefix(),
+                            json, timeoutMs, stream, count, edit);
             if (response.status() < 200 || response.status() >= 300)
                 return com.aid.media.provider.ProviderSubmissionFailures.httpResponse(response.status(), response.body(), model);
             respBody = response.body();
@@ -186,6 +197,15 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         body.put(OpenAiImageConstants.JSON_MODEL, model);
         body.put(OpenAiImageConstants.JSON_PROMPT, request == null ? "" : StringUtils.defaultString(request.getPrompt()));
         body.put(OpenAiImageConstants.JSON_N, resolveImageCount(request, modelConfig));
+
+        if (com.aid.media.provider.MiniMaxH3ImageOptions.matches(model)) {
+            body.putAll(com.aid.media.provider.MiniMaxH3ImageOptions.resolve(request, resolveImageCount(request, modelConfig), edit));
+            if (edit) {
+                body.put(OpenAiImageConstants.JSON_IMAGES, images.stream()
+                        .map(url -> Map.of(OpenAiImageConstants.JSON_IMAGE_URL, url)).toList());
+            }
+            return body;
+        }
 
         String size = resolveSize(model, request);
         validateGpt25Size(model, size);
@@ -494,7 +514,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         List<String> directUrls = new ArrayList<>(); // url 兜底模式
         boolean requiresPostProcess = ImageEditAssetSupport.isInpainting(request)
                 || ImageEditAssetSupport.isOutpainting(request);
-        String persistedFormat = requiresPostProcess ? OpenAiImageConstants.OUTPUT_FORMAT_PNG : outputFormat;
+        String persistedFormat = requiresPostProcess ? OpenAiImageConstants.OUTPUT_FORMAT_PNG
+                : root.path("output_format").asText(outputFormat);
         for (JsonNode item : data) {
             String b64 = item.path(OpenAiImageConstants.JSON_B64).asText(null);
             if (StringUtils.isNotBlank(b64)) {
@@ -513,6 +534,22 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
 
         // 解析 usage（gpt-image 为 TOKEN 计费族，按 provider 真实 token 结算）
         Map<String, Object> usage = parseUsage(root);
+        if (MiniMaxH3ImageOptions.matches(model)) {
+            int delivered = ossUrls.size() + directUrls.size();
+            List<JsonNode> successful = new ArrayList<>();
+            data.forEach(item -> {
+                if (StringUtils.isNotBlank(item.path("url").asText(null))
+                        || StringUtils.isNotBlank(item.path("b64_json").asText(null))) successful.add(item);
+            });
+            if (delivered == successful.size() && delivered > 0) {
+                var areas = successful.stream()
+                        .map(item -> MiniMaxH3ImageOptions.deliveredPixels(item.path("size").asText(null))).toList();
+                if (!areas.contains(null)) {
+                    usage.put(MiniMaxH3ImageOptions.DELIVERED_IMAGE_PIXELS,
+                            areas.stream().mapToLong(Long::longValue).min().orElseThrow());
+                }
+            }
+        }
 
         if (!ossUrls.isEmpty()) {
             log.info("OpenAI 图片生成成功(b64→OSS), model={}, imageCount={}, input_tokens={}, output_tokens={}",
@@ -610,7 +647,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
     }
     private record HttpReply(int status, String body) { }
 
-    private HttpReply doPost(String url, String apiKey, String authHeader, String authPrefix, String json, int timeoutMs)
+    private HttpReply doPost(String url, String apiKey, String authHeader, String authPrefix, String json, int timeoutMs,
+                             boolean stream, int count, boolean edit)
             throws java.io.IOException, InterruptedException {
         String headerName = StringUtils.isNotBlank(authHeader) ? authHeader : HttpConstants.HEADER_AUTHORIZATION;
         String prefix = authPrefix != null ? authPrefix : HttpConstants.AUTH_BEARER_PREFIX;
@@ -619,6 +657,29 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                 .header(HttpConstants.HEADER_CONTENT_TYPE, HttpConstants.CONTENT_TYPE_JSON)
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
                 .timeout(java.time.Duration.ofMillis(timeoutMs)).build();
+        return readReply(request, stream, count, edit);
+    }
+
+    private HttpReply readReply(java.net.http.HttpRequest request, boolean stream, int count, boolean edit)
+            throws java.io.IOException, InterruptedException {
+        if (stream) {
+            var response = com.aid.media.provider.TextExecutionTransportScope.send(HTTP_CLIENT, request,
+                    BoundedResponseBody.inputStreamOrError(65_536));
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                return new HttpReply(response.statusCode(), BoundedResponseBody.requireRead(response.body()).body());
+            }
+            try (var body = BoundedResponseBody.requireInputStream(response.body())) {
+                String contentType = response.headers().firstValue("Content-Type").orElse("");
+                if (contentType.toLowerCase(java.util.Locale.ROOT).startsWith("text/event-stream")) {
+                    String result = MiniMaxH3ImageStream.read(body, count, edit);
+                    log.info("MiniMax H3 图片流已接收终态, edit={}, requestedImages={}", edit, count);
+                    return new HttpReply(response.statusCode(), result);
+                }
+                byte[] bytes = body.readNBytes(1_048_577);
+                if (bytes.length > 1_048_576) throw new java.io.IOException("MiniMax 图片响应过大");
+                return new HttpReply(response.statusCode(), new String(bytes, StandardCharsets.UTF_8));
+            }
+        }
         var response = com.aid.media.provider.TextExecutionTransportScope.send(HTTP_CLIENT, request,
                 java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         return new HttpReply(response.statusCode(), response.body());
@@ -673,7 +734,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
 
     private HttpReply doMultipart(String url, String apiKey, String authHeader, String authPrefix,
                                Map<String, Object> body, List<String> images,
-                               MediaImageGenerateRequest request, int timeoutMs) throws Exception {
+                               MediaImageGenerateRequest request, int timeoutMs, boolean stream, int count) throws Exception {
         String boundary = "----aid-image-" + UUID.randomUUID().toString().replace("-", "");
         Path multipartFile = null;
         try {
@@ -723,9 +784,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                 // Only this pre-transport block can prove the request was never sent.
                 throw new MultipartPreparationException(preparationFailure);
             }
-            var response = com.aid.media.provider.TextExecutionTransportScope.send(HTTP_CLIENT, httpRequest,
-                    java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            return new HttpReply(response.statusCode(), response.body());
+            return readReply(httpRequest, stream, count, true);
         } finally {
             try {
                 if (multipartFile != null) Files.deleteIfExists(multipartFile);

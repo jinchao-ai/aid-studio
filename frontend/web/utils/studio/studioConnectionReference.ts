@@ -1,11 +1,12 @@
 import type { StudioCanvasNode, StudioComposerRef, StudioNodeData } from '@/types/studio'
 import {
   appendComposerRefInstance,
+  isComposerRefFrameEligible,
   isComposerRefStripVisible,
-  removeComposerRef,
-  removeStudioVideoReference,
-  sourceKeyOfRef
+  sourceKeyOfRef,
+  studioComposerRefNodeId
 } from '@/utils/studio/studioComposerRefs'
+import { parseStudioPromptToSpans, serializeStudioPromptSpans, studioPromptMentionOffsets, withStudioPromptMentionOffsets } from './studioComposerPromptDoc'
 import { libraryAutoRef } from '@/utils/studio/studioLibraryLink'
 import {
   studioNodeToComposerRef,
@@ -22,7 +23,7 @@ function hasAttachmentSourceKey(
   )
 }
 
-/** 连线引用的同源键（多实例共享；剪断时按此清理全部 attachment 实例）。 */
+/** 连线引用的同源键，供附件与正文引用共用。 */
 export function studioConnectionReferenceSourceKey(source: Pick<StudioCanvasNode, 'id' | 'data'>): string {
   if (source.data.kind === 'style_library' || source.data.kind === 'official_asset') {
     return `library:${source.id}`
@@ -105,50 +106,67 @@ export function applyStudioConnectionReference(
   }
 }
 
-/**
- * 剪断连线时清理下游由该上游写入的全部同源 attachment 实例（不影响正文 mention）。
- */
+export type StudioReferencePromptDraft = { prompt: string; offsets?: ReadonlyMap<string, number[]> }
+
+/** Remove references by identity, reindexing the surviving structured prompt marks. */
+export function removeStudioComposerRefs(
+  data: StudioNodeData,
+  matches: (ref: StudioComposerRef) => boolean,
+  draft?: StudioReferencePromptDraft
+): StudioNodeData | null {
+  const refs = data.composerRefs ?? []
+  const removed = refs.filter(matches)
+  if (!removed.length) return null
+  const ids = new Set(removed.map(ref => ref.id))
+  const originalPrompt = draft?.prompt ?? data.prompt
+  const promptRefs = draft?.offsets
+    ? refs.map(ref => ({ ...ref, promptMentionOffsets: draft.offsets?.get(ref.id) ?? [] }))
+    : refs
+  const spans = parseStudioPromptToSpans(originalPrompt, promptRefs)
+    .filter(span => span.type !== 'mention' || !ids.has(span.ref.id))
+  const prompt = serializeStudioPromptSpans(spans)
+  const composerRefs = withStudioPromptMentionOffsets(
+    refs.filter(ref => !ids.has(ref.id)), prompt, studioPromptMentionOffsets(spans)
+  )
+  let generationOptions = data.generationOptions
+  if (data.kind === 'video' && generationOptions) {
+    const survivingUrls = new Set(composerRefs?.filter(isComposerRefFrameEligible).map(ref => ref.previewUrl))
+    const removedUrls = new Set(removed.filter(isComposerRefFrameEligible).map(ref => ref.previewUrl))
+    const { startFrameUrl, endFrameUrl } = generationOptions
+    const clearStart = removedUrls.has(startFrameUrl) && !survivingUrls.has(startFrameUrl)
+    const clearEnd = removedUrls.has(endFrameUrl) && !survivingUrls.has(endFrameUrl)
+    if (clearStart || clearEnd) {
+      generationOptions = {
+        ...generationOptions,
+        ...(clearStart ? { startFrameUrl: undefined } : {}),
+        ...(clearEnd ? { endFrameUrl: undefined } : {})
+      }
+    }
+  }
+  return { ...data, prompt, composerRefs, generationOptions, updatedAt: new Date().toISOString() }
+}
+
 export function clearStudioConnectionReference(
   source: StudioCanvasNode,
-  target: StudioCanvasNode
+  target: StudioCanvasNode,
+  options: { includeMentions?: boolean; draft?: StudioReferencePromptDraft } = {}
 ): StudioNodeData | null {
   const sourceKey = studioConnectionReferenceSourceKey(source)
-  const refs = target.data.composerRefs ?? []
-  const matched = refs.filter(
-    (item) => isComposerRefStripVisible(item) && sourceKeyOfRef(item) === sourceKey
+  const data = removeStudioComposerRefs(target.data, ref =>
+    (options.includeMentions || isComposerRefStripVisible(ref))
+    && (studioComposerRefNodeId(ref) === source.id || sourceKeyOfRef(ref) === sourceKey),
+    options.draft
   )
   const styleId = source.data.generationOptions?.styleId
   const hadStyle = source.data.kind === 'style_library'
     && Boolean(styleId)
     && target.data.generationOptions?.styleId === styleId
 
-  if (!matched.length && !hadStyle) return null
-
-  const now = new Date().toISOString()
-  let nextOptions = target.data.generationOptions ?? {}
-  let nextRefs = refs
-
-  for (const item of matched) {
-    if (target.data.kind === 'video') {
-      const cleared = removeStudioVideoReference(nextRefs, nextOptions, item.id)
-      nextRefs = cleared.composerRefs
-      nextOptions = cleared.generationOptions
-    } else {
-      nextRefs = removeComposerRef(nextRefs, item.id)
-    }
-  }
-
-  if (hadStyle) {
-    const { styleId: _styleId, styleName: _styleName, stylePreviewUrl: _stylePreviewUrl, stylePrompt: _stylePrompt, ...rest } = nextOptions
-    nextOptions = rest
-  }
-
-  return {
-    ...target.data,
-    composerRefs: nextRefs,
-    generationOptions: nextOptions,
-    updatedAt: now
-  }
+  if (!hadStyle) return data
+  const next = data ?? target.data
+  const { styleId: _styleId, styleName: _styleName, stylePreviewUrl: _stylePreviewUrl, stylePrompt: _stylePrompt, ...rest } =
+    next.generationOptions ?? {}
+  return { ...next, generationOptions: rest, updatedAt: new Date().toISOString() }
 }
 
 export function studioComposerRefFromAsset(asset: {

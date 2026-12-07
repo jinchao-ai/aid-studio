@@ -1,4 +1,4 @@
-import type { StudioCanvasNode, StudioNodeKind } from '@/types/studio'
+import type { StudioCanvasNode, StudioNodeData, StudioNodeKind } from '@/types/studio'
 import { parseGenerationAspectRatio } from '@/utils/studio/studioImageNode'
 import { isStudioScriptContentNode, resolveStudioScriptNodeText } from '@/utils/studio/studioScriptNode'
 
@@ -63,6 +63,16 @@ export function rememberStudioMediaAspectRatio(mediaUrl: string, width: number, 
   return ratio
 }
 
+export function isStudioEmptyAspectNode(data: StudioNodeData): boolean {
+  if (data.flowBinding || data.mediaUrl || data.canvasTransient) return false
+  if (data.kind === 'image') {
+    return (!data.imagePurpose || data.imagePurpose === 'generic') && !data.gridStoryboardOrigin
+  }
+  return data.kind === 'text'
+    && !data.documentContent?.trim()
+    && (data.status !== 'success' || !resolveStudioScriptNodeText(data))
+}
+
 export function studioNodeDimensions(node: Pick<StudioCanvasNode, 'data'>, intrinsicMediaAspectRatio?: number | null): {
   width: number
   height: number
@@ -102,7 +112,7 @@ export function studioNodeDimensions(node: Pick<StudioCanvasNode, 'data'>, intri
   if (node.data.kind === 'text' || isStudioScriptContentNode(node.data)) {
     if (
       node.data.kind === 'text'
-      && node.data.textEditingEnabled
+      && (node.data.textEditingEnabled || isStudioEmptyAspectNode(node.data))
       && typeof node.data.displayWidth === 'number'
       && typeof node.data.displayHeight === 'number'
       && Number.isFinite(node.data.displayWidth)
@@ -119,6 +129,10 @@ export function studioNodeDimensions(node: Pick<StudioCanvasNode, 'data'>, intri
     return STUDIO_EMPTY_DOCUMENT_NODE_DIMENSIONS
   }
   if (!node.data.mediaUrl) {
+    if (isStudioEmptyAspectNode(node.data)) {
+      const ratio = parseGenerationAspectRatio(node.data.generationOptions?.aspectRatio)
+      if (ratio) return studioMediaNodeDimensions(ratio)
+    }
     if (node.data.kind === 'image' || node.data.kind === 'video') return STUDIO_EMPTY_VISUAL_NODE_DIMENSIONS
     return base
   }

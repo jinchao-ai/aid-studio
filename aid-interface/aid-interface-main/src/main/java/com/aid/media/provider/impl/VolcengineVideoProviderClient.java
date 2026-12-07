@@ -44,7 +44,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 火山引擎 Seedance 视频生成，复用官方 DTO 映射并按配置的 HTTP 路径提交与查询。
@@ -97,8 +96,6 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             OPTION_SERVICE_TIER, OPTION_EXECUTION_EXPIRES_AFTER, OPTION_PRIORITY,
             OPTION_SAFETY_IDENTIFIER, OPTION_FRAMES, OPTION_DRAFT, OPTION_DRAFT_TASK_ID,
             OPTION_TOOLS);
-    private static final Pattern FRACTIONAL_TIMESTAMP = Pattern.compile(
-            "(?i)(?:第\\s*)?\\d+\\.\\d+\\s*(?:s|秒)");
 
     @Override
     public String protocol() {
@@ -618,7 +615,6 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         List<CreateContentGenerationTaskRequest.Content> contents =
                 validator.buildContents(request, modelConfig, false);
         ModelCapabilityValidator.validatePrompt(modelConfig, request.getPrompt());
-        validator.validateTimestampInstructions(request, modelConfig);
         validator.buildCreateRequest(validator.resolveEffectiveModel(modelConfig, request),
                 contents, request, modelConfig);
     }
@@ -976,15 +972,6 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             tools.add(tool);
         }
         return tools;
-    }
-
-    private void validateTimestampInstructions(MediaVideoGenerateRequest request,
-                                                AiModelConfigVo modelConfig) {
-        if (Boolean.TRUE.equals(readCapabilityBoolean(modelConfig, "timestampIntegerOnly"))
-                && StringUtils.isNotBlank(request.getPrompt())
-                && FRACTIONAL_TIMESTAMP.matcher(request.getPrompt()).find()) {
-            require(false, "timestamp instructions must use integer seconds", modelConfig);
-        }
     }
 
     private void validateSupportedRequestOptions(MediaVideoGenerateRequest request,

@@ -15,6 +15,7 @@ import StoryScriptAgentPanel from '@/components/steps/story-script-agent/StorySc
 import { useStoryScriptAgent } from '@/hooks/useStoryScriptAgent'
 import { useCreationStore } from '@/stores/creation'
 import { useStudioStoryScriptAgent } from '@/components/studio/StudioStoryScriptAgentProvider'
+import { useStudioPanelPresence } from '@/hooks/studio/useStudioPanelPresence'
 import { useStudioScriptNodeSave } from '@/hooks/studio/useStudioScriptNodeSave'
 import type { StudioFlowBinding } from '@/types/studio'
 import type { EditorTextSelection } from '@/utils/quill/editorTextSelection'
@@ -49,16 +50,24 @@ export function StudioScriptNodeWorkspaceModal({
   title,
   initialContent,
   flowBinding,
-  onClose
+  plainText = false,
+  readOnly = false,
+  onClose,
+  onExited
 }: {
   open: boolean
   nodeId: string
   title: string
   initialContent: string
   flowBinding?: StudioFlowBinding
+  plainText?: boolean
+  readOnly?: boolean
   onClose: () => void
+  onExited: () => void
 }) {
   const [mounted, setMounted] = useState(false)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const presence = useStudioPanelPresence(open)
   const [mode, setMode] = useState<WorkspaceMode>('view')
   const [baseline, setBaseline] = useState(initialContent)
   const [draft, setDraft] = useState(initialContent)
@@ -70,7 +79,9 @@ export function StudioScriptNodeWorkspaceModal({
   const lastExternalContent = useRef(initialContent)
   const [externalConflict, setExternalConflict] = useState(false)
   const canvasRuntime = useCanvasProjectRuntime()
-  const saveScript = useStudioScriptNodeSave(nodeId, flowBinding)
+  const saveScript = useStudioScriptNodeSave(nodeId, flowBinding, plainText)
+  const canEdit = !readOnly && (!canvasRuntime || Boolean(flowBinding) || canvasRuntime.canEdit)
+  const contentLabel = plainText ? '正文' : '剧本'
 
   const globalSetting = useCreationStore((state) => state.formData.globalSetting)
   const workTitle = useCreationStore((state) => state.workTitle)
@@ -108,7 +119,7 @@ export function StudioScriptNodeWorkspaceModal({
     episodeId,
     projectTitle: workTitle || globalSetting.title || title || '未命名作品',
     projectStyle,
-    enabled: matchingSharedAgentScope == null && !(canvasRuntime?.project && !flowBinding)
+    enabled: open && canEdit && matchingSharedAgentScope == null && !(canvasRuntime?.project && !flowBinding)
   })
   const agent = matchingSharedAgentScope?.agent ?? localAgent
 
@@ -118,6 +129,23 @@ export function StudioScriptNodeWorkspaceModal({
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (!open && !presence.rendered) onExited()
+  }, [onExited, open, presence.rendered])
+
+  useEffect(() => {
+    const root = workspaceRef.current
+    if (!open || !mounted || !root) return
+    const previous = document.activeElement
+    root.focus({ preventScroll: true })
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected
+        && (document.activeElement === document.body || root.contains(document.activeElement))) {
+        previous.focus({ preventScroll: true })
+      }
+    }
+  }, [mounted, open])
 
   useEffect(() => {
     if (!open) { openedNode.current = null; return }
@@ -139,7 +167,7 @@ export function StudioScriptNodeWorkspaceModal({
     if (dirty) {
       Modal.confirm({
         title: '放弃未保存的修改？',
-        content: '当前剧本有未保存改动，关闭后将丢失。',
+        content: `当前${contentLabel}有未保存改动，关闭后将丢失。`,
         okText: '放弃修改',
         cancelText: '继续编辑',
         className: 'create-flow-modal',
@@ -148,7 +176,7 @@ export function StudioScriptNodeWorkspaceModal({
       return
     }
     onClose()
-  }, [dirty, onClose])
+  }, [contentLabel, dirty, onClose])
 
   useEffect(() => {
     if (!open) return
@@ -284,7 +312,7 @@ export function StudioScriptNodeWorkspaceModal({
   )
 
   const handleSave = useCallback(async () => {
-    if (!dirty || saving || externalConflict) return
+    if (!canEdit || !dirty || saving || externalConflict) return
     setSaving(true)
     try {
       const ok = await saveScript(draft)
@@ -295,28 +323,26 @@ export function StudioScriptNodeWorkspaceModal({
     } finally {
       setSaving(false)
     }
-  }, [dirty, draft, externalConflict, saveScript, saving])
+  }, [canEdit, dirty, draft, externalConflict, saveScript, saving])
 
-  if (!open || !mounted) return null
+  if (!presence.rendered || !mounted) return null
 
   return createPortal(
-    <div className="studio-script-workspace" role="dialog" aria-modal="true" aria-label={`${title} · 剧本工作区`}>
+    <div ref={workspaceRef} className="studio-script-workspace" role="dialog" tabIndex={-1}
+      aria-modal={open || undefined} aria-hidden={presence.exiting || undefined} inert={presence.exiting}
+      data-text-workspace-exiting={presence.exiting ? '' : undefined}
+      aria-label={`${title} · ${plainText ? '文本工作区' : '剧本工作区'}`}>
       <div className="studio-script-workspace__toolbar">
         {mode === 'view' ? (
           <>
             <Button
               type="text"
               icon={<CopyOutlined />}
-              aria-label="复制剧本"
+              aria-label={`复制${contentLabel}`}
               onClick={() => void copyStudioScriptText(draft, title)}
             />
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              aria-label="编辑剧本"
-              onClick={() => setMode('edit')}
-            />
-            <Button type="text" icon={<CloseOutlined />} aria-label="关闭" onClick={requestClose} />
+            {canEdit ? <Button type="text" icon={<EditOutlined />} aria-label={`编辑${contentLabel}`}
+              onClick={() => setMode('edit')} /> : null}
           </>
         ) : (
           <>
@@ -331,25 +357,26 @@ export function StudioScriptNodeWorkspaceModal({
             >
               取消编辑
             </Button>
-            <Button type="primary" disabled={!dirty || saving || externalConflict} loading={saving} onClick={() => void handleSave()}>
+            <Button type="primary" disabled={!canEdit || !dirty || saving || externalConflict} loading={saving} onClick={() => void handleSave()}>
               保存
             </Button>
           </>
         )}
+        <Button type="text" icon={<CloseOutlined />} aria-label="关闭" onClick={requestClose} />
       </div>
 
       <div className="studio-script-workspace__body">
         <section className="studio-script-workspace__script-pane">
           <header className="studio-script-workspace__script-head">
             <strong>{title}</strong>
-            {mode === 'view' ? (
+            {mode === 'view' && canEdit ? (
               <button type="button" className="studio-script-workspace__annotate" onClick={addReferenceFromSelection}>
                 <HighlightOutlined />
                 选段批注
               </button>
-            ) : (
+            ) : mode === 'edit' && canEdit ? (
               <span className="studio-script-workspace__edit-hint">可直接修改正文，保存后写入节点</span>
-            )}
+            ) : null}
           </header>
           {externalConflict ? <div role="alert" className="studio-script-workspace__selection-hint">
             <p>节点正文已更新。你的未保存草稿已保留，请核对后处理冲突。</p>
@@ -380,6 +407,8 @@ export function StudioScriptNodeWorkspaceModal({
           ) : (
             <textarea
               className="studio-script-workspace__script-editor"
+              aria-label={`编辑${contentLabel}`}
+              readOnly={!canEdit}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               spellCheck={false}
@@ -388,7 +417,7 @@ export function StudioScriptNodeWorkspaceModal({
         </section>
 
         <section className="studio-script-workspace__agent-pane">
-          {canvasRuntime?.project && !flowBinding ? (
+          {!canEdit ? null : canvasRuntime?.project && !flowBinding ? (
             <StudioCanvasScriptAgentPanel key={nodeId} nodeId={nodeId} title={title} draft={draft} baseline={baseline}
               references={references} draftBlocked={dirty || saving || externalConflict} onTargetLocated={requestClose} />
           ) : agentReady ? (

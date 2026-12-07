@@ -28,15 +28,15 @@ public final class OfficialAudioArtifacts {
         if(bytes==null||bytes.length==0||bytes.length>OfficialAudioTransport.MAX_RESPONSE_BYTES)throw new ServiceException("音频产物为空或过大");
         format=format==null?"mp3":format.toLowerCase(Locale.ROOT);
         if(format.equals("ogg_opus"))format="ogg";
-        if(!format.matches("mp3|wav|pcm|m4a|flac|ogg|opus|aac|ulaw|alaw|mp4|webm|jpg|jpeg|png|webp|gif|zip|json|xml|pls|srt|vtt|txt"))throw new ServiceException("音频产物格式未支持");
-        String mime=switch(format){case "mp3"->"audio/mpeg";case "m4a"->"audio/mp4";case "mp4","webm"->"video/"+format;case "jpg","jpeg"->"image/jpeg";case "png","webp","gif"->"image/"+format;case "zip"->"application/zip";case "json"->"application/json";case "xml","pls"->"application/xml";case "srt","vtt","txt"->"text/plain";default->"audio/"+format;};
+        if(!format.matches("mp3|wav|pcm|m4a|flac|ogg|opus|aac|ulaw|alaw|mp4|mov|webm|jpg|jpeg|png|webp|gif|zip|json|xml|pls|srt|jsonl|vtt|txt"))throw new ServiceException("音频产物格式未支持");
+        String mime=switch(format){case "mp3"->"audio/mpeg";case "m4a"->"audio/mp4";case "mov"->"video/quicktime";case "mp4","webm"->"video/"+format;case "jpg","jpeg"->"image/jpeg";case "png","webp","gif"->"image/"+format;case "zip"->"application/zip";case "json"->"application/json";case "xml","pls"->"application/xml";case "srt","jsonl","vtt","txt"->"text/plain";default->"audio/"+format;};
         AudioOutputItem result=new AudioOutputItem();
         result.setRole(role);result.setVariantIndex(variant);result.setFormat(format);result.setContentType(mime);
-        if(Set.of("mp4","webm").contains(format)) result.setMediaType("VIDEO");
+        if(Set.of("mp4","mov","webm").contains(format)) result.setMediaType("VIDEO");
         if(Set.of("jpg","jpeg","png","webp","gif").contains(format))result.setMediaType("IMAGE");
-        if(Set.of("zip","json","xml","pls","srt","vtt","txt").contains(format))result.setMediaType("FILE");
+        if(Set.of("zip","json","xml","pls","srt","jsonl","vtt","txt").contains(format))result.setMediaType("FILE");
         result.setSizeBytes((long)bytes.length);result.setMetadata(details);result.setPersisted(true);
-        if(!java.util.Set.of("pcm","ulaw","alaw","zip","json","xml","pls","srt","vtt","txt").contains(format)) {
+        if(!java.util.Set.of("pcm","ulaw","alaw","zip","json","xml","pls","srt","jsonl","vtt","txt").contains(format)) {
             String kind="IMAGE".equals(result.getMediaType())?"image":"VIDEO".equals(result.getMediaType())?"video":"audio";
             var actual=metadata.inspectUpload(new InMemoryFile(bytes,"output."+format,mime),kind);
             if(!kind.equals("image")&&actual.durationSeconds().signum()<=0)throw new ServiceException("音频产物没有有效时长");
@@ -55,7 +55,7 @@ public final class OfficialAudioArtifacts {
         AudioOutputItem result=new AudioOutputItem();result.setUrl(url);result.setRole(role);result.setVariantIndex(variant);
         result.setDurationMs(durationMs);result.setPersisted(false);result.setMetadata(details);
         String p=uri.getPath();String ext=p!=null&&p.lastIndexOf('.')>=0?p.substring(p.lastIndexOf('.')+1).toLowerCase(Locale.ROOT):"";
-        if(ext.matches("mp3|wav|pcm|m4a|flac|ogg|opus|aac|mp4|webm|zip"))result.setFormat(ext);
+        if(ext.matches("mp3|wav|pcm|m4a|flac|ogg|opus|aac|mp4|mov|webm|zip"))result.setFormat(ext);
         return result;
     }
 

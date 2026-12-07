@@ -396,11 +396,11 @@ export type CanvasGenerateRequest<TRequest extends Record<string, unknown>> = {
 
 export type CanvasAudioRequest = { modelCode: string; capabilityCode: string; parameters: Record<string, unknown> }
 
-export function canvasGenerateAudio(data: CanvasGenerateRequest<CanvasAudioRequest>) {
+export function canvasGenerateAudio(data: CanvasGenerateRequest<CanvasAudioRequest> & { funcCode?: string }) {
   return post<CanvasTaskProjection>('/generate/audio', data)
 }
 
-export function canvasQuoteAudio(data: { workspaceId: CanvasId; resourceIds: CanvasId[]; request: CanvasAudioRequest }, ownerSignal?: AbortSignal) {
+export function canvasQuoteAudio(data: { workspaceId: CanvasId; resourceIds: CanvasId[]; request: CanvasAudioRequest; funcCode?: string }, ownerSignal?: AbortSignal) {
   const snapshot = structuredClone(data)
   return requestCanvasQuote('canvas-audio', snapshot, signal => canvasApiPost<BillingQuoteWire>(
     `${CANVAS}/generate/audio/quote`, snapshot, { signal, requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS }

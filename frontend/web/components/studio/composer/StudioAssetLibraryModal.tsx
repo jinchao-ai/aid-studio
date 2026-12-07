@@ -86,7 +86,7 @@ export function StudioAssetLibraryModal({
         footer={null}
         width="min(960px, calc(100vw - 32px))"
         centered
-        className="studio-asset-library-modal--canvas"
+        className="studio-asset-library-modal--canvas studio-dialog-viewport"
         onCancel={() => onOpenChange(false)}
       >
         <div className="studio-asset-library-modal__tab-scroll">

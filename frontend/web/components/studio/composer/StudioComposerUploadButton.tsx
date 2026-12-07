@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { LoadingOutlined, PaperClipOutlined } from '@ant-design/icons'
+import { LoadingOutlined, UploadOutlined } from '@ant-design/icons'
 import { message } from 'antd'
 import { apiErrorMessage } from '@/utils/apiError'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
+import { StudioChromeIcon } from '@/components/studio/theme/StudioChromeIcon'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode, StudioComposerRef } from '@/types/studio'
 import { uploadImageToOssWithToast, uploadVideoToOssWithToast } from '@/utils/ossUpload'
@@ -126,7 +127,7 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
         onClick={() => inputRef.current?.click()}>{progress == null ? '更换参考图' : '上传中…'}</button> :
       <StudioCanvasTooltip title={disabledReason || (progress == null ? '上传素材' : `上传中 ${Math.round(progress)}%`)}>
         <button type="button" className="studio-composer__upload" disabled={progress !== null || Boolean(disabledReason)} onClick={() => inputRef.current?.click()} aria-label="上传素材">
-          {progress == null ? <PaperClipOutlined /> : <LoadingOutlined spin />}
+          {progress == null ? <StudioChromeIcon name="upload" fallback={<UploadOutlined />} /> : <LoadingOutlined spin />}
         </button>
       </StudioCanvasTooltip>}
       <input ref={inputRef} hidden type="file" accept={accept} onChange={(event) => { void handleFile(event) }} />

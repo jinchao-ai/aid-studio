@@ -22,6 +22,6 @@ export function StudioAudioParamsPopover({ contract, value, errors, onChange, on
     content={<div className="studio-audio-settings studio-params-panel studio-params-panel--audio">
       <StudioAudioCapabilityFields {...{ contract, value, errors, onChange, onUpload, disabled }} />
     </div>}>
-    <StudioComposerChip className="studio-composer-chip--audio" icon={<StudioChromeIcon name="skillSettings" fallback={<ControlOutlined />} />} label={label} title={label} aria-label="音频设置" disabled={disabled} />
+    <StudioComposerChip className="studio-composer-chip--audio" icon={<StudioChromeIcon name="generationParams" fallback={<ControlOutlined />} />} label={label} title={label} aria-label="音频设置" disabled={disabled} />
   </StudioCanvasPopover>
 }

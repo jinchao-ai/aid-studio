@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { StudioVideoClipRange } from '@/types/studio'
 import { StudioVideoFilmstrip } from './StudioVideoFilmstrip'
 import { editVideoRange } from '@/utils/studio/studioVideoEditing'
 import {
   createStudioVideoClipRange,
+  formatStudioVideoTime,
   moveStudioVideoClipRange,
   normalizeStudioVideoClipRange
 } from '@/utils/studio/studioVideoClip'
@@ -50,7 +51,7 @@ export function StudioVideoClipTimeline({
   const left = (normalized.startSeconds / duration) * 100
   const width = ((normalized.endSeconds - normalized.startSeconds) / duration) * 100
   const receiveDuration = useCallback((nextDuration: number) => {
-    if (!Number.isFinite(nextDuration) || nextDuration <= 0 || Math.abs(nextDuration - detectedDurationRef.current) < 0.05) return
+    if (!Number.isFinite(nextDuration) || nextDuration <= 0 || Math.abs(nextDuration - detectedDurationRef.current) < 0.000001) return
     detectedDurationRef.current = nextDuration
     setDetectedDuration(nextDuration)
     if (!selected) return
@@ -99,6 +100,22 @@ export function StudioVideoClipTimeline({
     setDragging(false)
   }
 
+  const adjustBoundary = (event: KeyboardEvent<HTMLButtonElement>, boundary: 'start' | 'end') => {
+    const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!direction) return
+    event.preventDefault()
+    event.stopPropagation()
+    const value = boundary === 'start' ? normalized.startSeconds : normalized.endSeconds
+    const snap = snapToSeconds && !event.shiftKey
+    const step = snap ? 1 : 0.01
+    const rounded = Math.round(value / step) * step
+    const onRequestedSide = (rounded - value) * direction > 0.000001
+    const next = onRequestedSide ? rounded : rounded + direction * step
+    onChange(editVideoRange(normalized, boundary, next, snap))
+  }
+  const startTime = formatStudioVideoTime(normalized.startSeconds, 3)
+  const endTime = formatStudioVideoTime(normalized.endSeconds, 3)
+
   return (
     <div className={`studio-video-clip${dragging ? ' is-dragging' : ''}${showCount ? '' : ' without-count'}${className ? ` ${className}` : ''}`}>
       <div
@@ -136,16 +153,20 @@ export function StudioVideoClipTimeline({
             <button
               type="button"
               className="studio-video-clip__handle is-start"
-              aria-label="拖动片段开始时间"
+              aria-label={'片段开始时间 ' + startTime + '，支持左右方向键微调'}
+              onKeyDown={(event) => adjustBoundary(event, 'start')}
               onPointerDown={(event) => startDrag(event, 'start')}
             />
             <span className="studio-video-clip__duration">
-              {(normalized.endSeconds - normalized.startSeconds).toFixed(1)} 秒
+              <output aria-label={'截取区间 ' + startTime + ' 至 ' + endTime}>
+                {(normalized.endSeconds - normalized.startSeconds).toFixed(3)} 秒
+              </output>
             </span>
             <button
               type="button"
               className="studio-video-clip__handle is-end"
-              aria-label="拖动片段结束时间"
+              aria-label={'片段结束时间 ' + endTime + '，支持左右方向键微调'}
+              onKeyDown={(event) => adjustBoundary(event, 'end')}
               onPointerDown={(event) => startDrag(event, 'end')}
             />
           </div>

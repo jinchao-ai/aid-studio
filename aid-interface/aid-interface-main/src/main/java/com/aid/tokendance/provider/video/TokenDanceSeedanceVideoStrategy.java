@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** TokenDance Seedance Generations request contract. */
 final class TokenDanceSeedanceVideoStrategy implements TokenDanceVideoProtocolStrategy
@@ -30,8 +29,6 @@ final class TokenDanceSeedanceVideoStrategy implements TokenDanceVideoProtocolSt
     private static final Set<String> TEXT_OPTION_KEYS = Set.of(
             "omni_reference_task_type", "output_format", "callback_url",
             "service_tier", "safety_identifier", "resolution", "size");
-    private static final Pattern FRACTIONAL_TIMESTAMP = Pattern.compile(
-            "(?i)(?:\\u7b2c\\s*)?\\d+\\.\\d+\\s*(?:s|\\u79d2)");
 
     @Override
     public String protocol()
@@ -80,7 +77,6 @@ final class TokenDanceSeedanceVideoStrategy implements TokenDanceVideoProtocolSt
         ModelCapabilityValidator.validatePrompt(modelConfig, request.getPrompt());
 
         JsonNode capability = ModelCapabilityResolver.parseCapability(modelConfig.getCapabilityJson());
-        validateTimestampInstructions(capability, inputs.prompt);
         String scene = resolveScene(modelConfig, capability);
         String taskType = resolveTaskType(modelConfig, inputs.options, scene, inputs, capability);
         boolean referenceMode = StrUtil.isNotBlank(taskType) || isReferenceScene(scene)
@@ -466,16 +462,6 @@ final class TokenDanceSeedanceVideoStrategy implements TokenDanceVideoProtocolSt
             }
         }
         return null;
-    }
-
-    private void validateTimestampInstructions(JsonNode capability, String prompt)
-    {
-        if (capability != null && capability.path("timestampIntegerOnly").asBoolean(false)
-                && StrUtil.isNotBlank(prompt) && FRACTIONAL_TIMESTAMP.matcher(prompt).find())
-        {
-            TokenDanceVideoBodySupport.require(false,
-                    "timestamp instructions must use integer seconds");
-        }
     }
 
     private void validateOption(JsonNode capability, String key, String value, String message)

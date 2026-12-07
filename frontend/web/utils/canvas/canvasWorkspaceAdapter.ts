@@ -26,6 +26,8 @@ import { needsCanvasTerminalResult } from './canvasTerminalResult'
 import { smartEditMediaClips } from '@/utils/studio/studioSmartEdit'
 import { normalizeSmartEditState, invalidateMissingSmartEditSources, seedLegacySmartEditDismissals } from '@/utils/studio/smartEditValidation'
 import { STUDIO_NODE_DEFAULT_DIMENSIONS } from '@/utils/studio/studioNodeLod'
+import { studioComposerRefNodeId } from '@/utils/studio/studioComposerRefs'
+import { removeStudioComposerRefs } from '@/utils/studio/studioConnectionReference'
 import type { StudioSmartEditState } from '@/types/studio'
 
 const FORBIDDEN_KEYS = new Set([
@@ -505,6 +507,9 @@ export function hydrateCanvasWorkspace(input: {
         ...(layerSeparation ? { layerSeparation: layerSeparation as unknown as StudioNodeData['layerSeparation'] } : {}),
         ...(composerRefs ? { composerRefs: composerRefs as unknown as StudioNodeData['composerRefs'] } : {}),
         kind,
+        ...((kind === 'image' || kind === 'video') && !currentProjection && !latestTask
+          && !!primaryResourceId && firstResource?.sourceType === 'UPLOAD'
+          ? { composerHidden: true } : {}),
         ...(kind === 'voice' ? { mediaKind: 'audio' as const,
           canvasAudioSelectionVersion: Number(current?.selectionVersion ?? 0) } : {}),
         title: String(content.title || stored.title || '未命名节点'),
@@ -588,9 +593,14 @@ export function hydrateCanvasWorkspace(input: {
   const nodeById = new Map(nodes.map((node) => [node.id, node]))
   const hydratedNodes = nodes.map((node) => {
     if (!node.data.composerRefs?.length) return node
-    const composerRefs = node.data.composerRefs.map((ref) => {
-      if (!ref.nodeId) return ref
-      const source = nodeById.get(ref.nodeId)
+    const data = removeStudioComposerRefs(node.data, ref => {
+      const nodeId = studioComposerRefNodeId(ref)
+      return Boolean(nodeId && !nodeById.has(nodeId))
+    }) ?? node.data
+    const composerRefs = data.composerRefs?.map((ref) => {
+      const nodeId = studioComposerRefNodeId(ref)
+      if (!nodeId) return ref
+      const source = nodeById.get(nodeId)
       if (source?.data.kind === 'style_library') {
         return { ...ref, kind: 'library' as const, mediaKind: 'text' as const, previewUrl: source.data.mediaUrl }
       }
@@ -601,7 +611,7 @@ export function hydrateCanvasWorkspace(input: {
         mediaKind: ref.mediaKind || source.data.mediaKind
       }
     })
-    return { ...node, data: { ...node.data, composerRefs } }
+    return { ...node, data: { ...data, updatedAt: node.data.updatedAt, composerRefs } }
   })
   return {
     ...empty,

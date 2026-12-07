@@ -73,6 +73,7 @@ import com.aid.media.dto.MediaVideoGenerateRequest;
 import com.aid.media.dto.PreparedMediaBillingInput;
 import com.aid.media.dto.ReferenceAudioInput;
 import com.aid.media.dto.ReferenceVideoInput;
+import com.aid.media.util.ReferenceVideoTiming;
 import com.aid.media.provider.KlingVideoRequestBuilder;
 import com.aid.media.provider.ReferenceImageLimiter;
 import com.aid.media.resolver.ReferenceVideoRecordResolver;
@@ -4551,26 +4552,14 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
             request.setResolvedReferenceVideos(new ArrayList<>(referenceVideos));
             options.put("referenceVideos", referenceVideos.stream()
                     .map(ReferenceVideoInput::getVideoUrl).toList());
-            boolean durationsComplete = referenceVideos.stream().allMatch(value -> value != null
-                    && value.getDurationMs() != null && value.getDurationMs() > 0);
-            if (durationsComplete)
-            {
-                List<BigDecimal> durations = referenceVideos.stream()
-                        .map(ReferenceVideoInput::getDurationMs)
-                        .map(value -> BigDecimal.valueOf(value).movePointLeft(3).stripTrailingZeros())
-                        .toList();
-                options.put("referenceVideoDurations", durations);
-                long totalMs = referenceVideos.stream()
-                        .map(ReferenceVideoInput::getDurationMs)
-                        .mapToLong(Long::longValue)
-                        .sum();
-                int totalSeconds = Math.toIntExact(Math.floorDiv(Math.addExact(totalMs, 999L), 1000L));
-                options.put("referenceVideoSeconds", totalSeconds);
-            }
         }
         if (extraOptions != null)
         {
             options.putAll(extraOptions);
+        }
+        if (CollectionUtil.isNotEmpty(referenceVideos))
+        {
+            ReferenceVideoTiming.applyToOptions(options, referenceVideos);
         }
         request.setOptions(options);
         return request;

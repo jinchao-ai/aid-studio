@@ -21,6 +21,8 @@ import com.aid.common.utils.DateUtils;
 import com.aid.common.utils.ProviderEndpointUtils;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -45,6 +47,7 @@ public class ModelDefinitionService {
     private final ModelProtocolRegistry protocols;
     private final ModelBusinessBindingService businessBindings;
     private final IAidAiProviderService providers;
+    private final ObjectMapper objectMapper;
 
     /** 列表一次批量读取定义和旧标识，避免每个模型分别查询数据库。 */
     public void preload(List<AidAiModel> models) {
@@ -160,6 +163,39 @@ public class ModelDefinitionService {
             if (model.getBusinessBindings().isEmpty() && configured.isEmpty()) model.setBusinessBindings(businessBindings.legacyBindings(model));
         }
         return model;
+    }
+
+    /** 原样保存只确认当前版本，保留历史结构和绑定的存量记录。 */
+    public boolean isUnchanged(AidAiModel request) {
+        if (request.getDedicatedApiKey() != null && !request.getDedicatedApiKey().isBlank()) return false;
+        return matchesEditableSnapshot(request, detail(request.getId()), objectMapper);
+    }
+
+    static boolean matchesEditableSnapshot(AidAiModel request, AidAiModel stored, ObjectMapper mapper) {
+        if (stored == null || !Objects.equals(request.getId(), stored.getId())
+                || !Objects.equals(request.getConfigVersion(), stored.getConfigVersion())) return false;
+        JsonNode incoming = mapper.valueToTree(request);
+        JsonNode baseline = mapper.valueToTree(stored);
+        var fields = incoming.fields();
+        while (fields.hasNext()) {
+            var field = fields.next();
+            if (field.getValue().isNull() || "updateBy".equals(field.getKey()) || "updateTime".equals(field.getKey())) continue;
+            var previous = baseline.path(field.getKey());
+            // 这两项是 BigDecimal，接口字符串的末尾零不代表金额变更。
+            if ("billingMultiplier".equals(field.getKey()) || "costCredits".equals(field.getKey())) {
+                var amount = "billingMultiplier".equals(field.getKey()) ? request.getBillingMultiplier() : request.getCostCredits();
+                var prior = "billingMultiplier".equals(field.getKey()) ? stored.getBillingMultiplier() : stored.getCostCredits();
+                if (prior == null || amount.compareTo(prior) != 0) return false;
+            } else if (!field.getValue().equals(ModelDefinitionService::compareSnapshotValue, previous)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int compareSnapshotValue(JsonNode left, JsonNode right) {
+        if (left.isNumber() && right.isNumber()) return left.decimalValue().compareTo(right.decimalValue());
+        return left.equals(right) ? 0 : 1;
     }
 
     public AidAiModel project(AidAiModel model, String capabilityCode) {

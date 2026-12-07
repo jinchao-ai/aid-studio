@@ -467,6 +467,7 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
         ModelInputCapabilityValidator.validateRawVideoInputs(modelConfig, request);
         requirePureMediaValidation(() -> Wan3VideoRequestBuilder.validateRawInputs(modelConfig, request));
         requirePureMediaValidation(() -> AgnesVideo25RequestBuilder.validateRawInputs(modelConfig, request));
+        resolveVideoRegenerationSource(videoClient, modelConfig, request);
         requirePureMediaValidation(() -> videoClient.normalizeRequest(modelConfig, request));
         ReferenceMediaRequestNormalizer.normalize(modelConfig, request,
                 videoClient.fallbackMaxReferenceImages(modelConfig),
@@ -528,6 +529,7 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
         ModelInputCapabilityValidator.validateRawVideoInputs(modelConfig, request);
         requirePureMediaValidation(() -> Wan3VideoRequestBuilder.validateRawInputs(modelConfig, request));
         requirePureMediaValidation(() -> AgnesVideo25RequestBuilder.validateRawInputs(modelConfig, request));
+        resolveVideoRegenerationSource(videoClient, modelConfig, request);
         requirePureMediaValidation(() -> videoClient.normalizeRequest(modelConfig, request));
         ReferenceMediaRequestNormalizer.normalize(modelConfig, request,
                 videoClient.fallbackMaxReferenceImages(modelConfig),
@@ -2910,7 +2912,8 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
         }
         // 不存储 responseJson（原始SSE流），只存最终文本结果到 resultText。
         if (StringUtils.isNotBlank(submitResult.getDirectText()) || submitResult.getToolMessage() != null) {
-            task.setResponseJson(null);
+            task.setResponseJson(com.aid.media.provider.impl.MinimaxH3ContextIrClient.PROTOCOL.equals(task.getProtocol())
+                    ? submitResult.getRawResponse() : null);
             if (submitResult.getToolMessage() != null) {
                 try {
                     submitResult.getToolMessage().setContent(submitResult.getDirectText());
@@ -3008,6 +3011,8 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
                 metadata.put("description", output.getDescription());
                 metadata.put("boundingBox", output.getBoundingBox());
                 metadata.put("outputFormat", output.getOutputFormat());
+                if (output.getBackground() != null) metadata.put("background", output.getBackground());
+                if (output.getTextRecognition() != null) metadata.put("textRecognition", output.getTextRecognition());
                 aidMediaResultMapper.update(null, new LambdaUpdateWrapper<AidMediaResult>()
                         .eq(AidMediaResult::getTaskId, task.getId())
                         .eq(AidMediaResult::getResultIndex, index)
@@ -4188,6 +4193,13 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
         validateVideoProviderContract(modelConfig, request, false);
     }
 
+    private static void resolveVideoRegenerationSource(VideoProviderClient client, AiModelConfigVo config,
+                                                        MediaVideoGenerateRequest request) {
+        if (client instanceof com.aid.media.provider.impl.MinimaxH3RegenerationProviderClient regeneration) {
+            regeneration.resolveSource(config, request);
+        }
+    }
+
     /** 计划报价仅延后提示词必填检查，正式报价与提交仍采用完整契约。 */
     static void validateVideoProviderContract(AiModelConfigVo modelConfig,
                                                MediaVideoGenerateRequest request, boolean promptPending) {
@@ -4840,6 +4852,11 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
             Wan3VideoRequestBuilder.validateRawInputs(modelConfig, vidReq);
             AgnesVideo25RequestBuilder.validateRawInputs(modelConfig, vidReq);
             VideoProviderClient videoClient = resolveVideoClient(vidReq.getModelName(), modelConfig);
+            if (videoClient instanceof com.aid.media.provider.impl.MinimaxH3RegenerationProviderClient) {
+                vidReq.setUserId(userId);
+                if (vidReq.getProjectId() == null) vidReq.setProjectId(batchRequest.getProjectId());
+                resolveVideoRegenerationSource(videoClient, modelConfig, vidReq);
+            }
             ReferenceMediaRequestNormalizer.normalize(modelConfig, vidReq,
                     videoClient.fallbackMaxReferenceImages(modelConfig),
                     videoClient.fallbackMaxReferenceVideos(modelConfig));
@@ -5466,6 +5483,11 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
                     requiresNewTxTemplate.executeWithoutResult(s -> updateTaskWithPayloadArchive(task));
                 }
                 VideoProviderClient client = resolveVideoClient(vidReq.getModelName(), modelConfig);
+                if (client instanceof com.aid.media.provider.impl.MinimaxH3RegenerationProviderClient) {
+                    vidReq.setUserId(task.getUserId());
+                    vidReq.setProjectId(task.getProjectId());
+                    resolveVideoRegenerationSource(client, modelConfig, vidReq);
+                }
                 vidReq.setProviderIdempotencyKey("dmc-h3-video".equalsIgnoreCase(modelConfig.getProtocol())
                         ? "aid-dmc-" + task.getId() : "aid-media-" + task.getId());
                 client.prepareSubmitRequest(modelConfig, vidReq, task.getId(), task.getBillingTraceId());
@@ -6208,6 +6230,8 @@ public class MediaGenerationServiceImpl implements IMediaGenerationService, Medi
             .originUrl(protectedResultPending ? null : task.getOriginUrl())
             .ossUrl(task.getOssUrl())
             .textContent(task.getResultText())
+            .suggestedAspectRatio(com.aid.media.provider.impl.MinimaxH3ContextIrClient.PROTOCOL.equals(task.getProtocol())
+                    ? com.aid.media.provider.impl.MinimaxH3ContextIrClient.suggestedAspectRatio(task.getResponseJson()) : null)
             .toolMessage(toolResult)
             .toolContextAvailable(toolResult == null ? null : task.getLiveTextTurn() != null)
             .errorMessage(userMessage)

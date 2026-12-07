@@ -77,6 +77,10 @@ public class RuntimeAgentAdminService
     private static final String DISABLED = "1";
     private static final String EDITING = "EDITING";
     private static final String FROZEN = "FROZEN";
+    private static final Set<String> LEGACY_COMMUNITY_PACKAGE_CODES = Set.of(
+            "community-screenwriter-model-options-v1",
+            "community-universal-model-options-v1",
+            "community-universal-skill-authoring-v1");
     private static final String ACTIVE = "ACTIVE";
     private static final String ASSISTANT_FAMILY = RuntimeAgentRequests.ASSISTANT_LOOP;
     private static final String TEXT_CHAT = "text.chat";
@@ -693,9 +697,6 @@ public class RuntimeAgentAdminService
         validateProtocol(request.getProtocolVersion(), storedVersion, errors);
         if (!TEXT_CHAT.equals(request.getModelCapabilityCode()))
             errors.add(issue("modelCapabilityCode", "当前公共协议只支持text.chat模型能力"));
-        if (StrUtil.isNotBlank(request.getPackageVersionCode())
-                && !validVersion(request.getPackageVersionCode()))
-            errors.add(issue("packageVersionCode", "正式包版本格式无效"));
         List<String> selectableModelCodes = safe(request.getSelectableModelCodes());
         if (request.getSelectableModelCodes() == null)
             errors.add(issue("selectableModelCodes", "候选模型不能为空"));
@@ -1344,6 +1345,9 @@ public class RuntimeAgentAdminService
             RuntimeAgentRequests.DraftPayload body = rawDefinition == null ? null
                     : rawDefinition.toJavaObject(RuntimeAgentRequests.DraftPayload.class);
             if (body == null) throw new IllegalArgumentException();
+            // Historical packages remain addressable by their frozen IDs and digests.
+            if (isLegacyCommunityPackage(version, body.getPackageVersionCode()))
+                body.setPackageVersionCode(null);
             if (!rawDefinition.containsKey("protocolVersion"))
                 body.setProtocolVersion(RuntimeAgentRequests.ASSISTANT_LOOP_V1);
             if (!rawDefinition.containsKey("checkpointPolicy")) body.setCheckpointPolicy("TURN_BOUNDARY");
@@ -2130,7 +2134,15 @@ public class RuntimeAgentAdminService
 
     private boolean validVersion(String version)
     {
-        return version != null && version.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?");
+        return version != null && version.matches(RuntimeAgentRequests.PACKAGE_VERSION_PATTERN);
+    }
+
+    static boolean isLegacyCommunityPackage(AidRuntimeAgentVersion version, String packageVersionCode)
+    {
+        return packageVersionCode != null && LEGACY_COMMUNITY_PACKAGE_CODES.contains(packageVersionCode)
+                && Objects.equals(version.getVersionCode(), packageVersionCode)
+                && FROZEN.equals(version.getPublishStatus())
+                && "community-starter".equals(version.getCreateBy());
     }
     private RuntimeAgentViews.BuiltinImportView builtinImportView(AidRuntimeAgent agent, Long actorId,
                                                                    String state, String message,

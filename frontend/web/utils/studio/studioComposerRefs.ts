@@ -26,6 +26,13 @@ export function sourceKeyOfRef(
   return ref.id
 }
 
+export function studioComposerRefNodeId(ref: StudioComposerRef): string | undefined {
+  if (ref.nodeId) return ref.nodeId
+  if (ref.kind !== 'node' && ref.kind !== 'library') return undefined
+  const key = sourceKeyOfRef(ref)
+  return key.startsWith('node:') || key.startsWith('library:') ? key.slice(key.indexOf(':') + 1) || undefined : undefined
+}
+
 /** 通道缺省视为 attachment，兼容历史数据。 */
 export function composerRefChannelOf(
   ref: Pick<StudioComposerRef, 'channel'>

@@ -749,7 +749,14 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                     sku.getCacheWritePricePerMillion());
             outputPrice = maxPrice(outputPrice, sku.getReasoningPricePerMillion());
         }
-        return calcTokenCost(inputTokens, outputTokens, inputPrice, outputPrice);
+        BigDecimal amount = calcTokenCost(inputTokens, outputTokens, inputPrice, outputPrice);
+        int imageTextTokens = safeGetInt(params, "imageRequestEstimatedTextTokens", 0);
+        if (imageTextTokens > 0 && imageTextTokens <= inputTokens && inputPrice != null
+                && sku.getImageRequestTextInputPricePerMillion() != null) {
+            BigDecimal difference = sku.getImageRequestTextInputPricePerMillion().subtract(inputPrice);
+            amount = amount.add(difference.multiply(BigDecimal.valueOf(imageTextTokens)).movePointLeft(6));
+        }
+        return amount;
     }
 
     private void normalizeTextTokenPreHoldParams(AiModelConfigVo modelConfig, BillingInput billingInput,
@@ -959,6 +966,12 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         }
         Map<String, Object> actualParams = Objects.isNull(snapshot.getRequestParams())
                 ? new LinkedHashMap<>() : new LinkedHashMap<>(snapshot.getRequestParams());
+        String deliveredPixels = com.aid.media.provider.MiniMaxH3ImageOptions.DELIVERED_IMAGE_PIXELS;
+        actualParams.remove(deliveredPixels);
+        if ("IMAGE".equalsIgnoreCase(snapshot.getModelType()) && usageData != null
+                && usageData.get(deliveredPixels) instanceof Number actualPixels) {
+            actualParams.put(deliveredPixels, actualPixels);
+        }
         if (actualParams.containsKey("openAiTier") && usageData != null
                 && usageData.get("openai_actual_tier") instanceof String tier) {
             actualParams.put("openAiTier", com.aid.media.provider.OpenAiResponsesProtocol

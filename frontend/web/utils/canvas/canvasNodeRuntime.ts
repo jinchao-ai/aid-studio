@@ -3,7 +3,10 @@ import type { StudioNodeData } from '@/types/studio'
 import { patchStudioGeneratingEdges } from '@/utils/studio/studioGeneratingEdges'
 
 /** Server task state is not a node edit: never autosave it or advance the input version. */
-export function updateCanvasNodeRuntime(scopeKey: string, nodeId: string, patch: Pick<Partial<StudioNodeData>, 'status' | 'errorMessage' | 'operationRunId' | 'canvasCurrentTaskId'>): void {
+export function updateCanvasNodeRuntime(scopeKey: string, nodeId: string, patch: Partial<Pick<StudioNodeData,
+  'status' | 'errorMessage' | 'operationRunId' | 'canvasCurrentTaskId' | 'canvasCurrentResultId'
+  | 'mediaUrl' | 'canvasPrimaryResourceId' | 'canvasResourceIds' | 'canvasAudioSelectionVersion'
+  | 'canvasLatestTaskStatus' | 'documentContent'>>): void {
   useStudioUiStore.setState((state) => {
     if (state.scopeKey !== scopeKey) return state
     const nodes = state.nodes.map((node) => node.id === nodeId ? { ...node, data: { ...node.data, ...patch } } : node)

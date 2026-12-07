@@ -205,7 +205,8 @@ export function buildCanvasGenerationRequest(input: {
       references: input.references.length ? input.references : undefined,
       parameters: compactParameters([
         ['aspectRatio', settings.aspectRatio],
-        ['styleId', settings.styleId]
+        ['styleId', settings.styleId],
+        ...settings.outputParameters
       ])
     }
   }

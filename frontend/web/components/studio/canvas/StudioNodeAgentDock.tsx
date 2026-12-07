@@ -3,6 +3,7 @@
 import { revealStudioCanvasChrome } from './studioCanvasChromeMotion'
 
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useStoreApi } from '@xyflow/react'
 import { useStudioUiStore } from '@/stores/studioUi'
 import {
   placeStudioNodeAgentDock,
@@ -12,9 +13,11 @@ import {
   placeCenteredStudioNodeComposer,
   resolveStudioNodeAgentDockViewportLayout,
   resolveStudioNodeAgentDockSize,
+  studioNodeDockRevealOffset,
   STUDIO_NODE_AGENT_DOCK_RESTING_HEIGHT_PX,
   type StudioAgentDockRect
 } from '@/utils/studio/studioNodeAgentDockLayout'
+import { isStudioEmptyAspectNode, studioNodeDimensions } from '@/utils/studio/studioNodeLod'
 import { realignStudioComposerPopups } from '@/utils/studio/studioComposerPopupAlign'
 import { StudioNodeComposer } from '@/components/studio/composer/StudioNodeComposer'
 import { StudioComposerPresentationContext } from '@/components/studio/composer/studioComposerPresentationContext'
@@ -41,8 +44,12 @@ export interface StudioNodeAgentDockHandle {
   ) => void
 }
 
-export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
-  function StudioNodeAgentDock(_, ref) {
+export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle, {
+  nodeId: string
+  exiting: boolean
+  revealBelow: (nodeId: string, offset: number) => void
+}>(
+  function StudioNodeAgentDock({ nodeId, exiting, revealBelow }, ref) {
     const elementRef = useRef<HTMLDivElement>(null)
     const overlaysRef = useRef<HTMLDivElement>(null)
     const boxRef = useRef<HTMLDivElement>(null)
@@ -58,7 +65,8 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
       selection: StudioAgentDockRect
       viewport: StudioAgentDockRect
     } | null>(null)
-    const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === state.activeNodeId))
+    const flow = useStoreApi()
+    const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === nodeId))
     const activeNodeIdRef = useRef(node?.id ?? null)
     activeNodeIdRef.current = node?.id ?? null
     const emotionSession = useStudioUiStore((state) => state.emotionSession)
@@ -123,7 +131,7 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
     }, [presentationKey])
     const toggleCentered = useCallback(() => setCentered(!centered), [centered, setCentered])
     const restore = useCallback(() => setCentered(false), [setCentered])
-    useStudioEscapeLayer(centered, restore)
+    useStudioEscapeLayer(centered && !exiting, restore)
     const composerPresentation = useMemo(() => centerEnabled ? {
       centered, expandOnly: !centered && expandOnly, toggleCentered, restore, getOverlayContainer: () => overlaysRef.current
     } : null, [centerEnabled, centered, expandOnly, restore, toggleCentered])
@@ -140,7 +148,7 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
       selectionRect: StudioAgentDockRect,
       viewportRect: StudioAgentDockRect
     ) => {
-      if (activeNodeIdRef.current !== nodeId) return
+      if (exiting || activeNodeIdRef.current !== nodeId) return
       lastRectsRef.current = { nodeId, selection: selectionRect, viewport: viewportRect }
       const element = elementRef.current
       if (!element) return
@@ -165,7 +173,7 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
               selectionRect,
               viewportRect,
               expanded ? { ...size, height: measured.height } : size,
-              { expanded, constrainAvailableHeight: dockMode === 'composer', keepRecoveryEntryVisible: centerEnabled, reservedAbove }
+              { expanded, constrainAvailableHeight: dockMode === 'composer' }
             )
           : placeVisibleStudioNodeAgentDock(selectionRect, viewportRect, size, reservedAbove)
         : expanded
@@ -198,9 +206,30 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
       element.style.pointerEvents = 'auto'
       element.dataset.anchorNodeId = nodeId
       element.dataset.placement = position.placement
-      if (entering && studioMode === 'free' && !centered) revealStudioCanvasChrome(boxRef.current, position.placement)
+      if (entering && studioMode === 'free' && !centered) {
+        revealStudioCanvasChrome(boxRef.current, position.placement)
+        if (centerEnabled) {
+          const offset = studioNodeDockRevealOffset(selectionRect, viewportRect)
+          if (offset > 0) revealBelow(nodeId, offset)
+        }
+      }
       realignStudioComposerPopups()
-    }, [centerEnabled, centered, dockMode, presentationKey, studioMode])
+    }, [centerEnabled, centered, dockMode, exiting, presentationKey, revealBelow, studioMode])
+
+    const emptyAspectHeight = node && isStudioEmptyAspectNode(node.data) ? studioNodeDimensions(node).height : null
+    const previousEmptyAspectHeight = useRef<number | null>(null)
+    useLayoutEffect(() => {
+      const previous = previousEmptyAspectHeight.current
+      previousEmptyAspectHeight.current = emptyAspectHeight
+      const rects = lastRectsRef.current
+      if (previous == null || emptyAspectHeight == null || emptyAspectHeight <= previous
+        || !centerEnabled || centered || exiting || rects?.nodeId !== nodeId) return
+      // Make room for the target size once, while the card and anchored controls are still animating.
+      const height = emptyAspectHeight * flow.getState().transform[2]
+      const selection = { ...rects.selection, height, bottom: rects.selection.top + height }
+      const offset = studioNodeDockRevealOffset(selection, rects.viewport)
+      if (offset > 0) revealBelow(nodeId, offset)
+    }, [centerEnabled, centered, emptyAspectHeight, exiting, flow, nodeId, revealBelow])
 
     const resizeCentered = (width: number, height: number) => {
       const last = lastRectsRef.current
@@ -322,15 +351,16 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
 
     useLayoutEffect(() => {
       const element = elementRef.current
+      if (exiting) return
       if (centered) element?.querySelector<HTMLElement>('[contenteditable="true"], textarea')?.focus({ preventScroll: true })
       else if (wasCentered.current && (element?.contains(document.activeElement) || document.activeElement === document.body)) {
         element?.querySelector<HTMLElement>('[aria-label="放大输入面板"]')?.focus({ preventScroll: true })
       }
       wasCentered.current = centered
-    }, [centered])
+    }, [centered, exiting])
 
     useEffect(() => {
-      if (!centered || hideComposer) return
+      if (!centered || hideComposer || exiting) return
       const outside = (event: PointerEvent) => {
         if (!(event.target instanceof Node) || elementRef.current?.contains(event.target) || overlaysRef.current?.contains(event.target)) return
         // 风格库使用共享的 body portal，仍属于当前输入面板的操作。
@@ -340,7 +370,7 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
       }
       document.addEventListener('pointerdown', outside, true)
       return () => document.removeEventListener('pointerdown', outside, true)
-    }, [centered, hideComposer, restore])
+    }, [centered, exiting, hideComposer, restore])
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
       event.stopPropagation()
@@ -360,13 +390,16 @@ export const StudioNodeAgentDock = memo(forwardRef<StudioNodeAgentDockHandle>(
     if (!node || hideComposer) return null
     return (
       <StudioComposerPresentationContext.Provider value={composerPresentation}>
-      <div ref={overlaysRef} className="studio-node-composer-overlays" data-studio-node-composer-overlays={node.id} onKeyDown={handleKeyDown} />
-      {centerEnabled ? <div className={`studio-node-composer-backdrop${centered ? ' is-visible' : ''}`} aria-hidden="true" onPointerDown={event => { event.preventDefault(); event.stopPropagation(); restore() }} /> : null}
+      <div ref={overlaysRef} className="studio-node-composer-overlays" inert={exiting} hidden={exiting} data-studio-node-composer-overlays={node.id} onKeyDown={handleKeyDown} />
+      {centerEnabled ? <div className={`studio-node-composer-backdrop${centered && !exiting ? ' is-visible' : ''}`} aria-hidden="true" onPointerDown={event => { event.preventDefault(); event.stopPropagation(); restore() }} /> : null}
       <div
         ref={elementRef}
         className={`studio-node-agent-dock studio-node-agent-dock--${studioMode}${centered ? ' is-centered' : ''}${presentation.promptSettling ? ' is-prompt-settling' : ''}${showLighting ? ' studio-node-agent-dock--lighting' : ''}${showMultiAngle ? ' studio-node-agent-dock--multi-angle' : ''}${showHd || showVideoHd ? ' studio-node-agent-dock--hd' : ''} nodrag nowheel`}
         role={centered ? 'dialog' : 'form'}
-        aria-modal={centered || undefined}
+        aria-modal={centered && !exiting || undefined}
+        aria-hidden={exiting || undefined}
+        inert={exiting}
+        data-canvas-exiting={exiting ? '' : undefined}
         aria-label={dockLabel}
         style={{ left: -9999, top: 0, visibility: 'hidden', pointerEvents: 'none' }}
         onPointerDown={(event) => event.stopPropagation()}

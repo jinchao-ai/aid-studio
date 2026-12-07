@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { DatabaseOutlined, LinkOutlined, SwapOutlined } from '@ant-design/icons'
+import { DatabaseOutlined, SelectOutlined, SwapOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 import { useCreationStore } from '@/stores/creation'
 import { useStudioUiStore } from '@/stores/studioUi'
@@ -64,6 +64,8 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
   const linkKey = useStudioUiStore((state) => canvasVideoNodeLinkKey(original.id, state.nodes, state.edges))
   const videoLinks = useMemo(() => canvasVideoNodeLinksFromKey(linkKey), [linkKey])
   const canvasModels = useStudioModels('video', { enabled: Boolean(canvasRuntime), canvas: Boolean(canvasRuntime) })
+  const soundtrackModels = useStudioCanvasModelsByFunc('canvas.video.soundtrack',
+    String(canvasRuntime?.project?.projectId ?? ''), Boolean(canvasRuntime && !specialPurpose))
   const requiresReferenceVideo = original.data.operationOrigin === 'director_reference'
   const canvasVideoModels = specialFuncCode ? specialPool.models : canvasOrdinaryVideoModels(canvasModels.data).filter((model) =>
     !requiresReferenceVideo || parseReferenceVideoCapability(model).supportsReferenceVideo
@@ -250,7 +252,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
         topLeft={
           <>
             <StudioComposerChip
-              icon={<StudioChromeIcon name="link" fallback={<LinkOutlined />} />}
+              icon={<StudioChromeIcon name="reference" fallback={<SelectOutlined />} />}
               label={referencePicker?.targetNodeId === node.id ? '点选参考节点' : '参考'}
               active={referencePicker?.targetNodeId === node.id}
               onClick={() => referencePicker?.targetNodeId === node.id
@@ -268,7 +270,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
               value={node.data.model}
               mediaKind="video"
               sceneCode={sceneCode}
-              options={canvasRuntime ? canvasVideoModels : undefined}
+              options={canvasRuntime ? [...canvasVideoModels, ...soundtrackModels.data] : undefined}
               optionsLoading={Boolean(canvasRuntime && (specialFuncCode ? specialPool.loading : canvasModels.loading))}
               optionsError={canvasRuntime ? specialFuncCode ? specialPool.error : canvasModels.error : undefined}
               optionsReload={canvasRuntime && !specialFuncCode ? canvasModels.reload : undefined}
@@ -279,6 +281,12 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
               onChange={(model, item) => {
                 if (!canvasRuntime) {
                   updateNodeData(node.id, { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree })
+                  return
+                }
+                if (soundtrackModels.data.some(entry => entry.modelCode === model)) {
+                  updateNodeData(node.id, { model, modelName: item.modelName, modelCostCredits: item.costCredits,
+                    modelIsFree: item.isFree, generationOptions: { ...options, audioFunction: 'canvas.video.soundtrack',
+                      audioCapability: item.capabilityCode ?? undefined, audioParameters: undefined, audioFiles: [], audioResourceIds: [] } })
                   return
                 }
                 const nextCapability = specialPurpose ? specialCapability : resolveCanvasVideoCapability({

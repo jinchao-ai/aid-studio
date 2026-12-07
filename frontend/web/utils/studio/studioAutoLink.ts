@@ -5,6 +5,8 @@ import {
   studioReferencePickDisabledReason
 } from '@/utils/studio/studioReferencePicker'
 
+import { findStudioImageOrdinals } from './studioComposerImageOrder'
+
 const TOKEN_END = /[\s，。、；：！？,.;:!?(\[{'"\u3000@]/
 
 const DEFAULT_TITLES = new Set([
@@ -13,9 +15,10 @@ const DEFAULT_TITLES = new Set([
 ])
 
 export function isStudioAutoLinkEnabled(
-  options: { autoLink?: boolean } | undefined
+  options: { autoLink?: boolean } | undefined,
+  defaultEnabled = true
 ): boolean {
-  return options?.autoLink !== false
+  return options?.autoLink ?? defaultEnabled
 }
 
 export type StudioAutoLinkCandidate = {
@@ -36,10 +39,11 @@ export type StudioAutoLinkApplyInput = {
   targetKind: 'image' | 'video'
   targetCenter: { x: number; y: number }
   candidates: StudioAutoLinkCandidate[]
-  /** 仅用于判断哪些 ref 已存在；改写不删旧 ref */
+  reserveImageOrdinals?: boolean
   existingRefIds?: ReadonlySet<string>
-  /** 已有同源引用则不再产出该 node 的 ref（防 AutoLink 狂刷） */
   existingSourceKeys?: ReadonlySet<string>
+  /** An explicitly chosen title also takes precedence over other nodes with that title. */
+  explicitTitles?: ReadonlySet<string>
 }
 
 export type StudioAutoLinkApplyResult = {
@@ -148,13 +152,19 @@ function toRef(hit: HitRange): StudioAutoLinkApplyResult['refs'][number] {
 export function applyStudioAutoLink(
   input: StudioAutoLinkApplyInput
 ): StudioAutoLinkApplyResult {
-  const unique = resolveUniqueCandidates(input.candidates, input.targetCenter)
+  const unique = resolveUniqueCandidates(input.candidates, input.targetCenter).filter(candidate => {
+    const source = 'node:' + candidate.nodeId
+    return !input.existingRefIds?.has(source) && !input.existingSourceKeys?.has(source)
+      && !input.explicitTitles?.has(candidate.title)
+  })
+  if (!unique.length) return { prompt: input.prompt, refs: [], changed: false }
   const protectedRanges = findStudioAutoLinkProtectedRanges(input.prompt)
   for (const range of protectedRanges) {
     for (const { title } of input.candidates) {
       if (input.prompt.startsWith(title, range.start + 1)) range.end = Math.max(range.end, range.start + 1 + title.length)
     }
   }
+  if (input.reserveImageOrdinals) protectedRanges.push(...findStudioImageOrdinals(input.prompt))
   const titles = [...unique].sort((a, b) => b.title.length - a.title.length)
   const taken: HitRange[] = []
 
@@ -177,6 +187,7 @@ export function applyStudioAutoLink(
           mediaKind: c.mediaKind,
           previewUrl: c.previewUrl
         })
+        break
       }
       from = start + 1
     }
@@ -197,30 +208,7 @@ export function applyStudioAutoLink(
   }
   out += input.prompt.slice(cursor)
 
-  const refsByNode = new Map<string, ReturnType<typeof toRef>>()
-  for (const hit of taken) {
-    if (!refsByNode.has(hit.nodeId)) refsByNode.set(hit.nodeId, toRef(hit))
-  }
-  let refs = [...refsByNode.values()]
-  if (input.existingSourceKeys?.size) {
-    refs = refs.filter((item) => !input.existingSourceKeys!.has(item.sourceKey))
-  }
-
-  if (out === input.prompt) {
-    if (!input.existingRefIds && !input.existingSourceKeys) {
-      return { prompt: out, refs: [], changed: false }
-    }
-    const missing = refs.filter((r) => {
-      if (input.existingSourceKeys?.has(r.sourceKey)) return false
-      if (input.existingRefIds?.has(r.id)) return false
-      // 兼容旧单例 id 与实例 id：只要同源已有就不补
-      if (input.existingSourceKeys) return true
-      return !input.existingRefIds?.has(r.id)
-    })
-    return { prompt: out, refs: missing, changed: missing.length > 0 }
-  }
-
-  return { prompt: out, refs, changed: true, insertions }
+  return { prompt: out, refs: taken.map(toRef), changed: insertions.length > 0, insertions }
 }
 
 function asImageOrVideoMediaKind(kind: StudioMediaKind): 'image' | 'video' {

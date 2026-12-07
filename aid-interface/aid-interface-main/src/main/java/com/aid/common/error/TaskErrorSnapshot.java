@@ -3,6 +3,7 @@ package com.aid.common.error;
 import cn.hutool.core.util.StrUtil;
 import com.aid.aid.domain.AidExtractTask;
 import com.aid.aid.domain.media.AidMediaTask;
+import com.aid.common.utils.UserFacingErrorMessage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -47,7 +48,8 @@ public final class TaskErrorSnapshot {
             TaskErrorResult error = TaskErrorResult.of(code);
             String message = node.path("userMessage").asText(null);
             if (StrUtil.isNotBlank(message) && !ErrorNormalizer.usesProtectedUserMessage(code)) {
-                error.setUserMessage(StrUtil.sub(message, 0, MAX_MESSAGE_LENGTH));
+                error.setUserMessage(StrUtil.sub(UserFacingErrorMessage.localize(message, code.getUserMessage()),
+                        0, MAX_MESSAGE_LENGTH));
             }
             return error;
         } catch (Exception ex) {

@@ -113,16 +113,20 @@ public class OfficialAudioTransport {
 
     private HttpRequest.Builder authorized(AiModelConfigVo config,String url) {
         if(config.getApiKey()==null||config.getApiKey().isBlank())throw com.aid.media.provider.ProviderSubmissionFailures.notSent("音频供应商密钥未配置");
-        String header=config.getAuthHeader();
+        boolean ark = SeedAudioArkRequest.PROTOCOL.equals(config.getProtocol());
+        if (ark && config.getDedicatedConnectionRevision() == null && config.getOfficialRelayCredentialId() == null) {
+            throw com.aid.media.provider.ProviderSubmissionFailures.notSent("请配置 Seed Audio 1.5 的火山方舟专用连接");
+        }
+        String header = ark ? "Authorization" : config.getAuthHeader();
         if(header==null||header.isBlank())header="Authorization";
-        String prefix=config.getAuthPrefix();
+        String prefix = ark ? "Bearer " : config.getAuthPrefix();
         if(prefix==null)prefix="Authorization".equalsIgnoreCase(header)?"Bearer ":"";
         if(!header.matches("[A-Za-z][A-Za-z0-9-]{0,63}")||prefix.contains("\r")||prefix.contains("\n"))throw new ServiceException("音频鉴权配置无效");
-        HttpRequest.Builder request=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(10))
+        HttpRequest.Builder request=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(ark ? 15 : 10))
                 .header(header,prefix+config.getApiKey().trim()).header("Accept-Encoding","identity");
         request.header("User-Agent","AID-official-audio");
         if("X-Api-Key".equalsIgnoreCase(header))request.header("X-Api-Request-Id",UUID.randomUUID().toString());
-        if(config.getExtraHeadersJson()!=null&&!config.getExtraHeadersJson().isBlank())try {
+        if(!ark&&config.getExtraHeadersJson()!=null&&!config.getExtraHeadersJson().isBlank())try {
             JsonNode headers=JSON.readTree(config.getExtraHeadersJson());
             if(!headers.isObject())throw new IllegalArgumentException();
             var values=headers.fields();while(values.hasNext()) {

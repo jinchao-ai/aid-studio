@@ -39,6 +39,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const errorSummary = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
+  const initialDraft = useRef('');
   const initialDefinitionsRef = useRef(modelEditSnapshot([]));
   const initialBusinessBindingsRef = useRef(modelEditSnapshot(undefined));
   const initialEditableFieldsRef = useRef<ModelEditableBaseline>({} as ModelEditableBaseline);
@@ -56,6 +57,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
     const normalizedDefinitions = withEffectiveModelBilling(next);
     setModel(next);
     setDefinitions(normalizedDefinitions);
+    initialDraft.current = JSON.stringify([next, normalizedDefinitions]);
     initialDefinitionsRef.current = modelEditSnapshot(normalizedDefinitions);
     initialBusinessBindingsRef.current = modelEditSnapshot(next.businessBindings);
     initialEditableFieldsRef.current = modelEditableBaseline({
@@ -75,6 +77,18 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
     setValidationErrors([]);
     setSaving(true);
     try {
+      if (data?.id && initialDraft.current === JSON.stringify([model, definitions])) {
+        // 原样保存发送服务器快照，避免把展示时派生的默认值写回存量模型。
+        const { modelCode, modelName, modelType } = data;
+        if (modelCode == null || modelName == null || modelType == null) {
+          message.error('模型详情不完整，请重新打开后再保存');
+          return;
+        }
+        const snapshot: Model = { ...data, modelCode, modelName, modelType };
+        if (!canEditBindings) delete snapshot.businessBindings;
+        await onOk(snapshot);
+        return;
+      }
       let values;
       try { values = await form.validateFields(); }
       catch (error: any) {

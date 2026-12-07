@@ -193,6 +193,9 @@ export async function runCanvasVideoTool(
     modelCostCredits: selected.costCredits, modelIsFree: selected.isFree
   })
   const request = await canvasVideoToolRequest(canvasVideoToolWithModelSettings(input, selected), selected.modelCode, route.capabilityCode, imageIds)
+  // Registration and already queued canvas edits can advance the source node version.
+  // Quote the saved snapshot that will be used by generation.
+  await runtime.saveNow()
   const workspaceId = runtime.project?.workspace?.workspaceId
   const sourceExpectedVersion = runtime.getNodeVersion(input.source.id)
   if (!workspaceId || !sourceExpectedVersion) throw new Error('源视频节点尚未保存')

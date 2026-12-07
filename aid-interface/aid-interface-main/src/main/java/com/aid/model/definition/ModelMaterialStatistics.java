@@ -72,10 +72,11 @@ public final class ModelMaterialStatistics {
             Object value = values.get(field.getName());
             if (value == null) continue;
             // 蒙版只定义编辑区域，不属于计费/能力规则中的参考素材数量。
-            if ("mask".equals(field.getMaterialRole())) continue;
-            if (field.getMaterialRole() != null) {
-                String type = "reference_video".equals(field.getMaterialRole()) ? "video"
-                        : "reference_audio".equals(field.getMaterialRole()) ? "audio" : "image";
+            String role = ModelMaterialValidator.materialRole(field);
+            if ("mask".equals(role)) continue;
+            if (role != null) {
+                String type = "reference_video".equals(role) ? "video"
+                        : "reference_audio".equals(role) ? "audio" : "image";
                 ModelMaterialValidator.collect(urls.get(type), value);
             }
             if (value instanceof Map<?, ?> nested) collectDeclared(field.getProperties(), nested, urls);

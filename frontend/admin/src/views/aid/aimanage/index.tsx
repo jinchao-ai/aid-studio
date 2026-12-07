@@ -53,6 +53,7 @@ export default function AimanagePage() {
   const [poolBindingLoading, setPoolBindingLoading] = useState(false);
   const [poolBindingSubmitting, setPoolBindingSubmitting] = useState(false);
   const poolBindingSubmitRef = useRef<Promise<void> | null>(null);
+  const relayOwnerNavigation = useRef<number>();
   const bindingRequest = useRef<object>();
   const [tokenDanceAction, setTokenDanceAction] = useState<'account' | 'catalog' | null>(null);
   const providerRequest = useManagementListing('providers', async () => (await listManagementProviders()).data ?? [], providerRevision);
@@ -119,6 +120,7 @@ export default function AimanagePage() {
   };
 
   const setActiveProvider = (provider: Provider | null) => {
+    relayOwnerNavigation.current = undefined;
     setSelectedProviderId(provider?.id);
     setModelQuery(EMPTY_QUERY);
     setKeyword('');
@@ -180,9 +182,10 @@ export default function AimanagePage() {
   const handleToggleProviderStatus = async (p: Provider, enabled: boolean) => {
     const status = enabled ? '0' : '1';
     await updateProviderStatus({ id: p.id, status });
+    setRelayRevision(value => value + 1);
+    if (enabled && relayOwnerNavigation.current === p.id && relayProvider) setActiveProvider(relayProvider);
     message.success(enabled ? `已启用【${p.providerName}】` : `已停用【${p.providerName}】`);
-    invalidateManagementListing('providers');
-    setProviderRevision(value => value + 1);
+    refreshProviders(p.id);
   };
 
   const handleEditModel = async (row: Model) => {
@@ -372,6 +375,13 @@ export default function AimanagePage() {
       {relayProvider && (
         <OfficialRelayTable key={relayProvider.id} provider={relayProvider} visible={showingRelay}
           onToggle={handleToggleProviderStatus} onEdit={handleEditRelayModel} onEditProvider={handleEditProvider}
+          onLocateOwner={id => {
+            const owner = providerList.find(p => String(p.id) === id);
+            if (owner) {
+              setActiveProvider(owner);
+              relayOwnerNavigation.current = owner.id;
+            }
+          }}
           onRoutingChanged={() => refreshModels()}
           onOpenPoolBinding={handleRelayPoolBinding} poolBindingLoading={poolBindingLoading} revision={relayRevision} />
       )}

@@ -38,6 +38,10 @@ const DEFAULT_VIDEO_SIZE_OPTIONS = ['720p', '1080p']
 const DEFAULT_DURATION_OPTIONS = [5, 10]
 const DEFAULT_MAX_COUNT = 4
 const MAX_STORYBOARD_VIDEO_COUNT = 4
+const CONVENTIONAL_PIXEL_RATIO_LABELS: Readonly<Record<string, string>> = {
+  '7:3': '21:9',
+  '3:7': '9:21'
+}
 
 const CJK_SCRIPT_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 
@@ -421,7 +425,10 @@ export function buildAspectRatioSelectOptions(
 ): SelectOption<string>[] {
   if (snapshot.aspectRatioFromPixelSize) {
     const ratio = imagePixelAspectRatio(size || snapshot.defaultSize)
-    if (ratio) return [{ value: ratio, label: ratio }]
+    if (ratio) {
+      const name = CONVENTIONAL_PIXEL_RATIO_LABELS[ratio] ?? ratio
+      return [{ value: name, label: name }]
+    }
   }
   return snapshot.aspectRatioOptions.map((value) => ({ value, label: value }))
 }
@@ -442,6 +449,10 @@ function imagePixelAspectRatio(size: string): string | undefined {
   let b = height
   while (b) [a, b] = [b, a % b]
   return `${width / a}:${height / a}`
+}
+
+function imageRatioKey(ratio?: string | null): string | undefined {
+  return ratio === 'auto' ? ratio : imagePixelAspectRatio(ratio?.replace(':', 'x') ?? '')
 }
 
 function imagePixelTier(size: string): string {
@@ -470,9 +481,15 @@ export function resolveFixedImageSizeSelection(
 
   const sizesByRatio = new Map<string, string[]>()
   const allowedRatios = snapshot.fixedImageSizeRatios
+  const namesByRatio = new Map<string, string>()
+  for (const name of allowedRatios ?? []) {
+    const key = imageRatioKey(name)
+    if (key && !namesByRatio.has(key)) namesByRatio.set(key, name)
+  }
+  const ratioName = (key: string) => namesByRatio.get(key) ?? CONVENTIONAL_PIXEL_RATIO_LABELS[key] ?? key
   for (const size of presets) {
     const ratio = imagePixelAspectRatio(size)!
-    if (allowedRatios && !allowedRatios.includes(ratio)) continue
+    if (allowedRatios && !namesByRatio.has(ratio)) continue
     const sizes = sizesByRatio.get(ratio) ?? []
     sizes.push(size)
     sizesByRatio.set(ratio, sizes)
@@ -483,18 +500,21 @@ export function resolveFixedImageSizeSelection(
   const ratios = [...sizesByRatio.keys()]
   const candidate = normalizeSizeCode(current.quality ?? '')
   const ratioFromSize = imagePixelAspectRatio(candidate)
-  const aspectRatio = [current.aspectRatio, ratioFromSize, snapshot.defaultAspectRatio, ...ratios]
+  const selectedRatio = [imageRatioKey(current.aspectRatio), ratioFromSize, imageRatioKey(snapshot.defaultAspectRatio), ...ratios]
     .find((ratio): ratio is string => Boolean(ratio && sizesByRatio.has(ratio)))!
-  const sizes = sizesByRatio.get(aspectRatio)!
+  const sizes = sizesByRatio.get(selectedRatio)!
   const tier = imagePixelTier(candidate)
   const quality = [candidate, sizes.find((size) => imagePixelTier(size) === tier), snapshot.defaultSize, ...sizes]
     .find((size): size is string => Boolean(size && sizes.includes(size)))!
   const tiers = sizes.map(imagePixelTier)
 
   return {
-    aspectRatio,
+    aspectRatio: ratioName(selectedRatio),
     quality,
-    ratioOptions: ratios.map((value) => ({ value, label: value === 'auto' ? '自动' : value })),
+    ratioOptions: ratios.map((ratio) => {
+      const value = ratioName(ratio)
+      return { value, label: value === 'auto' ? '自动' : value }
+    }),
     qualityOptions: sizes.map((value, index) => ({
       value,
       label: value === 'auto' ? '自动' : tiers.indexOf(tiers[index]) === tiers.lastIndexOf(tiers[index])

@@ -1,3 +1,19 @@
+/* Workspaces with tabs or alternate views reserve the same height for every state. */
+.studio-dialog-viewport.ant-modal :is(.ant-modal-content, .ant-modal-container) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: min(var(--studio-dialog-height, 760px), calc(100dvh - 32px));
+  overflow: hidden;
+}
+.studio-dialog-viewport.ant-modal :is(.ant-modal-header, .ant-modal-footer) { flex-shrink: 0; }
+.studio-dialog-viewport.ant-modal .ant-modal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .studio-disclaimer-modal--canvas {
   --aid-modal-header-padding: 0;
   width: min(760px, calc(100vw - 32px)) !important;
@@ -37,16 +53,13 @@
 }
 
 .studio-material-library {
+  --studio-dialog-height: min(78dvh, 760px);
   --aid-modal-header-padding: 16px 20px;
   --studio-library-divider: var(--studio-ui-border, rgba(255,255,255,.12));
   width: min(1080px, calc(100vw - 32px)) !important;
 }
 .studio-material-library.ant-modal :is(.ant-modal-content, .ant-modal-container) {
-  height: min(78dvh, 760px);
-  display: flex;
-  flex-direction: column;
   padding: 0;
-  overflow: hidden;
   border: 1px solid var(--studio-ui-border, rgba(255,255,255,.09));
   border-radius: var(--studio-theme-radius, 16px);
   background: var(--studio-ui-modal, #181a1e);
@@ -54,8 +67,8 @@
 }
 .studio-material-library .ant-modal-header { flex: none; margin: 0; border-bottom: 0; background: transparent; }
 .studio-material-library__title { display: block; color: var(--studio-text, #eef0f4); font-size: 18px; line-height: 1.4; }
-.studio-material-library .ant-modal-body { min-height: 0; display: flex; flex: 1; padding: 0; }
-.studio-material-library__body { display: grid; grid-template-columns: 188px minmax(0, 1fr); width: 100%; min-height: 0; border-block-start: 1px solid var(--studio-library-divider); }
+.studio-material-library .ant-modal-body { padding: 0; }
+.studio-material-library__body { flex: 1; display: grid; grid-template-columns: 188px minmax(0, 1fr); width: 100%; min-height: 0; border-block-start: 1px solid var(--studio-library-divider); }
 .studio-material-library__nav { overflow: auto; padding: 8px 10px 16px; border-inline-end: 1px solid var(--studio-library-divider); }
 .studio-material-library__nav h3 { margin: 16px 10px 6px; color: var(--studio-text, #e4e7eb); font-size: 16px; font-weight: 650; }
 .studio-material-library__nav button { width: 100%; display: block; padding: 8px 10px; border: 0; border-radius: 8px; color: var(--studio-text, #e4e7eb); background: transparent; text-align: start; font-size: 14px; cursor: pointer; }
@@ -76,7 +89,7 @@
 .studio-material-library__empty { font-size: 14px; text-align: center; }
 .studio-material-library__more { min-height: 36px; }
 @media (max-width: 720px) {
-  .studio-material-library.ant-modal :is(.ant-modal-content, .ant-modal-container) { min-height: 0; height: min(88dvh, 760px); }
+  .studio-material-library { --studio-dialog-height: min(88dvh, 760px); }
   .studio-material-library__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .studio-material-library__nav { display: flex; gap: 6px; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var(--studio-library-divider); }
   .studio-material-library__nav h3 { display: none; }
@@ -84,6 +97,7 @@
 }
 
 .studio-asset-library-modal--canvas {
+  --studio-dialog-height: min(76dvh, 720px);
   --studio-project-library-gutter: 20px;
   --studio-project-library-header: 60px;
   --studio-project-library-close: 32px;
@@ -91,12 +105,7 @@
 }
 
 .studio-asset-library-modal--canvas.ant-modal :is(.ant-modal-content, .ant-modal-container) {
-  display: flex;
-  flex-direction: column;
-  height: min(76dvh, 720px);
-  max-height: calc(100dvh - 32px);
   padding: 0;
-  overflow: hidden;
   border: 1px solid var(--studio-ui-border, var(--ui-hair, #3a4356));
   border-radius: var(--studio-theme-radius, 16px);
   background: var(--studio-ui-modal, var(--ui-surface, #181a1e));
@@ -121,10 +130,6 @@
 }
 
 .studio-asset-library-modal--canvas.ant-modal .ant-modal-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
   padding: 0 var(--studio-project-library-gutter) 16px;
 }
 

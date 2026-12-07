@@ -33,9 +33,10 @@ export interface StudioNodeEmptyNextStepsHandle {
 export const StudioNodeEmptyNextSteps = memo(forwardRef<StudioNodeEmptyNextStepsHandle, {
   nodeId: string
   kind: StudioNodeKind
+  exiting: boolean
   onPointerEnter?: (event: ReactPointerEvent<HTMLDivElement>) => void
   onPointerLeave?: (event: ReactPointerEvent<HTMLDivElement>) => void
-}>(function StudioNodeEmptyNextSteps({ nodeId, kind, onPointerEnter, onPointerLeave }, ref) {
+}>(function StudioNodeEmptyNextSteps({ nodeId, kind, exiting, onPointerEnter, onPointerLeave }, ref) {
   const canvasRuntime = useCanvasProjectRuntime()
   const elementRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -115,9 +116,12 @@ export const StudioNodeEmptyNextSteps = memo(forwardRef<StudioNodeEmptyNextSteps
       ref={elementRef}
       className="studio-node-empty-next-steps"
       aria-label="下一步"
+      aria-hidden={exiting || undefined}
+      inert={exiting}
+      data-canvas-exiting={exiting ? '' : undefined}
       style={{ left: -9999, top: 0 }}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
+      onPointerEnter={exiting ? undefined : onPointerEnter}
+      onPointerLeave={exiting ? undefined : onPointerLeave}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <span className="sr-only">下一步</span>

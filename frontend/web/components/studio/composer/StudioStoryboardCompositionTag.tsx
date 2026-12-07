@@ -2,7 +2,7 @@
 
 import { StudioCanvasPopover } from '@/components/studio/canvas/StudioCanvasPopover'
 import { useState } from 'react'
-import { AppstoreOutlined, ControlOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, SettingOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode } from '@/types/studio'
@@ -73,7 +73,7 @@ export function StudioStoryboardCompositionTag({ node }: { node: StudioCanvasNod
           <StudioChromeIcon name="nodeStoryboard" fallback={<AppstoreOutlined />} />
         </i>
         <span className="studio-storyboard-composition-tag__label">{item.label}</span>
-        <StudioChromeIcon name="skillSettings" size="1em" className="studio-storyboard-composition-tag__gear" fallback={<ControlOutlined className="studio-storyboard-composition-tag__gear" aria-hidden />} />
+        <StudioChromeIcon name="settings" size="1em" className="studio-storyboard-composition-tag__gear" fallback={<SettingOutlined className="studio-storyboard-composition-tag__gear" aria-hidden />} />
         <StudioStoryboardCompositionClearIcon onClick={clearComposition} />
       </button>
     </StudioCanvasPopover>

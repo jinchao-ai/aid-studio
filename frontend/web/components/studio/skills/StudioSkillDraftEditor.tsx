@@ -157,7 +157,7 @@ export function StudioSkillDraftEditor({
               aria-current={file === key ? 'page' : undefined}
               onClick={() => setFile(key)}
             >
-              <StudioIconGlyph name={key === 'settings' ? 'skillSettings' : 'nodeText'} />
+              <StudioIconGlyph name={key === 'settings' ? 'settings' : 'nodeText'} />
               <span>{label}</span>
             </button>
           </StudioCanvasTooltip>

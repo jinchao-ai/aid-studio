@@ -512,6 +512,8 @@ export interface StudioNodeData extends Record<string, unknown> {
     voice?: string
     quality?: string
     count?: number
+    imageCustomSize?: string
+    imageParameters?: Record<string, string | boolean>
     videoMode?: StudioVideoGenMode
     /** 用户选择的普通视频生成能力；缺省由模型能力决定，不按上游图片锁死。 */
     videoCapability?: string
@@ -529,6 +531,7 @@ export interface StudioNodeData extends Record<string, unknown> {
     autoLink?: boolean
     /** 当前业务目录中的能力与完整官方参数；切换能力时显式重置。 */
     audioCapability?: string
+    audioFunction?: import('./../utils/studio/canvasOfficialAudio').CanvasAudioFunction
     audioParameters?: Record<string, unknown>
     audioFiles?: import('./audio-model').AudioFileReference[]
     audioResourceIds?: string[]

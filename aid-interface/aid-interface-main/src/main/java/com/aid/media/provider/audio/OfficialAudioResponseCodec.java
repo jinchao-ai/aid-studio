@@ -104,6 +104,7 @@ public class OfficialAudioResponseCodec {
             case "mureka"->mureka(root,plan.resultKind());
             case "sonilo"->sonilo(root,plan.resultKind());
             case "seed"->seed(root,plan);
+            case SeedAudioArkRequest.VENDOR -> seedArk(root,plan,response.requestId());
             case "minimax"->minimax(root,plan);
             case "elevenlabs"->eleven(root,plan,response);
             default->throw new ServiceException("音频响应协议未实现");
@@ -129,6 +130,57 @@ public class OfficialAudioResponseCodec {
                 .providerStatus(status).resultUrl(result.getOssUrl()!=null?result.getOssUrl():result.getDirectUrl())
                 .audioOutputs(result.getAudioOutputs()).usage(result.getUsage()).resultText(result.getDirectText())
                 .rawResponse(result.getRawResponse()).build();
+    }
+
+    private ProviderSubmitResult seedArk(JsonNode root, OfficialAudioContractRegistry.Plan plan, String requestId) {
+        JsonNode content = root.path("content");
+        long durationMs = root.path("usage").path("duration_ms").asLong();
+        long finalMs = root.path("usage").path("final_duration_ms").asLong();
+        boolean separation = plan.operation().endsWith(".separation");
+        int count = content.path("audios").size();
+        if (durationMs <= 0 || count == 0 || count > (separation ? 6 : 1))
+            throw new ProviderSubmissionOutcomeUnknownException();
+        List<AudioOutputItem> items = new ArrayList<>();
+        String video = content.path("video_url").asText();
+        if (!video.isBlank()) {
+            var output = artifacts.remote(video, "video", 0, null, Map.of());
+            output.setMediaType("VIDEO");
+            items.add(output);
+        } else if (plan.body().get("include") instanceof JsonNode include
+                && include.toString().contains("\"video_url\"")) {
+            throw new ProviderSubmissionOutcomeUnknownException();
+        }
+        String format = root.path("output_format").asText("wav");
+        for (JsonNode value : content.path("audios")) {
+            String type = value.path("type").asText("main");
+            Map<String, Object> details = new LinkedHashMap<>();
+            if (value.hasNonNull("description")) details.put("description", value.path("description").asText());
+            var output = artifacts.remote(value.path("url").asText(), type, items.size(),
+                    separation || finalMs <= 0 ? null : finalMs, details);
+            output.setFormat(format);
+            if (root.path("audio_config").hasNonNull("sample_rate")) {
+                output.setSampleRate(root.path("audio_config").path("sample_rate").asInt());
+            }
+            if (!separation) output.setOriginalDurationMs(durationMs);
+            items.add(output);
+        }
+        for (String field : List.of("subtitles", "subtitles_source")) {
+            for (JsonNode value : content.path(field)) {
+                String extension = value.path("format").asText();
+                if (!Set.of("srt", "jsonl").contains(extension)) throw new ProviderSubmissionOutcomeUnknownException();
+                var output = artifacts.remote(value.path("url").asText(), field, items.size(), null, Map.of());
+                output.setFormat(extension);
+                output.setMediaType("FILE");
+                items.add(output);
+            }
+        }
+        Map<String, Object> usage = new LinkedHashMap<>();
+        usage.put("actualDuration", BigDecimal.valueOf(durationMs, 3));
+        usage.put("originalDurationMs", durationMs);
+        usage.put("actualOutputCount", count);
+        String id = root.path("id").asText(requestId);
+        if (id != null && !id.isBlank()) usage.put("requestId", id);
+        return outputs(items, usage, root);
     }
 
     private ProviderSubmitResult mureka(JsonNode root,String kind) {

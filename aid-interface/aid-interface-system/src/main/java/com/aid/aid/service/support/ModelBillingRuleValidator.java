@@ -8,6 +8,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Set;
 
 /** SKU 计费规则写入与启用共用的结构、口径和主价格校验。 */
@@ -114,6 +117,7 @@ public final class ModelBillingRuleValidator {
                         || minimumEnabledImagePrice == null) {
                     reject(model, null, "输出像素档位口径无效");
                 }
+                boolean pixelMatchedQuote = pixelQuotePricesCoverSettlement(skus, tiers, fallbackMeterType);
                 long previousLimit = 0;
                 for (int index = 0; index < tiers.size(); index++) {
                     JsonNode tier = tiers.get(index);
@@ -121,7 +125,7 @@ public final class ModelBillingRuleValidator {
                     JsonNode price = tier.path("price");
                     boolean last = index == tiers.size() - 1;
                     if (!tier.isObject() || !nonNegative(price)
-                            || price.decimalValue().compareTo(minimumEnabledImagePrice) > 0
+                            || !pixelMatchedQuote && price.decimalValue().compareTo(minimumEnabledImagePrice) > 0
                             // Fastjson omits a null map value when an unchanged rule is saved.
                             // The final open-ended tier therefore accepts either null or absent.
                             || (last ? !(limit.isNull() || limit.isMissingNode())
@@ -137,6 +141,39 @@ public final class ModelBillingRuleValidator {
         } catch (Exception ex) {
             reject(model, null, "JSON解析失败: " + ex.getMessage());
         }
+    }
+
+    /**
+     * Pixel-specific pre-hold prices may vary when each first-hit SKU has the same
+     * upper bound as its settlement tier and covers that tier's price.
+     */
+    private static boolean pixelQuotePricesCoverSettlement(JsonNode skus, JsonNode tiers, String fallbackMeterType) {
+        List<JsonNode> enabled = new ArrayList<>();
+        skus.forEach(sku -> {
+            if (sku.path("enabled").asBoolean(false)) enabled.add(sku);
+        });
+        if (enabled.size() != tiers.size()) return false;
+        enabled.sort(Comparator.comparingInt(sku -> sku.path("priority").asInt()));
+        for (int index = 0; index < enabled.size(); index++) {
+            JsonNode sku = enabled.get(index);
+            JsonNode tier = tiers.get(index);
+            JsonNode match = sku.path("match");
+            boolean last = index == enabled.size() - 1;
+            String meter = sku.path("meterType").asText(fallbackMeterType);
+            if (!"PER_IMAGE".equalsIgnoreCase(meter) || !match.isObject()
+                    || !sku.path("price").isNumber() || !tier.path("price").isNumber()
+                    || sku.path("price").decimalValue().compareTo(tier.path("price").decimalValue()) < 0) {
+                return false;
+            }
+            if (last) {
+                if (!match.isEmpty()) return false;
+            } else {
+                JsonNode maximum = match.path("outputPixelsMax");
+                if (match.size() != 1 || !maximum.isIntegralNumber() || !maximum.canConvertToLong()
+                        || maximum.longValue() != tier.path("maxPixels").longValue()) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean hasValidMainPrice(JsonNode sku, String meterType, boolean explicitMeterType) {

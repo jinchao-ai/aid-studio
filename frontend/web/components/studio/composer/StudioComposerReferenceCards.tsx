@@ -33,7 +33,7 @@ export function StudioComposerReferenceCard({
   title: string
   summary: string
   mediaKind: StudioMediaKind | undefined
-  index: number
+  index?: number
   onInsert?: (ref: StudioComposerRef) => void
   onRemove?: (ref: StudioComposerRef) => void
 }) {
@@ -58,7 +58,7 @@ export function StudioComposerReferenceCard({
           className="studio-composer-reference-card__hit"
           aria-label={`查看引用：${title}`}
         >
-          <b>{index}</b>
+          {index != null ? <b>{index}</b> : null}
           {audio ? (
             // The cover is presentation only. The reference keeps its original audio URL.
             // eslint-disable-next-line @next/next/no-img-element

@@ -13,7 +13,7 @@ import { canvasAssistantMarqueeSelection, canvasAssistantPointerSelection, publi
 import { useStudioFreeTheme } from '../theme/StudioFreeThemeProvider'
 
 export interface StudioCanvasLodLayerHandle {
-  draw: (viewport: Viewport) => void
+  draw: (viewport: Viewport, immediate?: boolean) => void
   connectionTargetAt: (point: XYPosition) => { id: string; x: number; y: number } | null
 }
 
@@ -56,15 +56,21 @@ export const StudioCanvasLodLayer = forwardRef<StudioCanvasLodLayerHandle, Studi
   useLayoutEffect(() => {
     paint.current = () => {
       const context = canvasRef.current?.getContext('2d')
-      if (context && surface.current) {
-        paintLod(context, surface.current, scene, selection, viewportRef.current, activeLabel, palette.current)
-      }
+      const size = surface.current
+      if (!context || !size) return
+      paintLod(context, size, scene, selection, viewportRef.current, activeLabel, palette.current)
     }
     paint.current()
   }, [activeLabel, scene, selection])
 
-  const draw = useCallback((nextViewport: Viewport) => {
+  const draw = useCallback((nextViewport: Viewport, immediate = false) => {
     viewportRef.current = nextViewport
+    if (immediate) {
+      if (frameRef.current != null) window.cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
+      paint.current()
+      return
+    }
     if (frameRef.current != null) return
     frameRef.current = window.requestAnimationFrame(() => {
       frameRef.current = null
@@ -92,8 +98,9 @@ export const StudioCanvasLodLayer = forwardRef<StudioCanvasLodLayerHandle, Studi
     const canvas = canvasRef.current
     if (!canvas) return
     const resize = () => {
-      const { clientWidth: width, clientHeight: height } = canvas
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.25)
+      const { clientWidth: width, clientHeight: height } = canvas.parentElement ?? canvas
+      if (!width || !height) return
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.25, 3200 / width, 2400 / height)
       if (surface.current?.width === width && surface.current.height === height && surface.current.ratio === ratio) return
       surface.current = { width, height, ratio }
       canvas.width = Math.max(1, Math.round(width * ratio))
@@ -214,12 +221,13 @@ function paintLod(
   { width, height, ratio }: { width: number; height: number; ratio: number },
   { cards, lines, frames, failures, media }: ReturnType<typeof prepareLodScene>,
   selected: ReadonlySet<string>,
-  { x, y, zoom }: Viewport,
+  viewport: Viewport,
   activeLabel: string | null,
   palette: StudioLodPalette
 ) {
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, context.canvas.width, context.canvas.height)
+  const { x, y, zoom } = viewport
   // Geometry only changes with the graph. Panning and zooming draw the same
   // paths using the viewport transform, including links crossing the viewport.
   context.setTransform(ratio * zoom, 0, 0, ratio * zoom, x * ratio, y * ratio)
