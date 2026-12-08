@@ -42,6 +42,14 @@ AID Studio 是可自托管的开源影视创作工作台，适合做漫剧、短
   <sub>二维码未显示时，可点击图片查看原图。</sub>
 </p>
 
+## 赞助与合作
+
+| | |
+|:---:|---|
+| <a href="https://www.compshare.cn/video-studio?ytag=GPU_YY_YX_git_aid-studio"><img src="references/compshare-logo.png" alt="优云智算 by UCloud" width="170"></a> | **H3 视频生成服务｜优云智算**<br>优云智算提供高性价比 H3 视频生成服务，涵盖文生视频、首尾帧及全能参考。支持最长 **30s** 视频和 **4K** 画质，**768P 仅 0.08 元/秒**。支持 API 调用、企业高并发、自助开票。<br>🎁 通过[专属链接注册](https://www.compshare.cn/video-studio?ytag=GPU_YY_YX_git_aid-studio)，即可领取免费赠送额度。 |
+| <a href="https://api.aidstudio.com.cn/"><img src="references/aid-relay-logo.png" alt="AID 官方模型中转站" width="64"></a> | **AID 官方模型中转站**<br>适配 AID Studio，后台已内置官方中转渠道。在[中转站](https://api.aidstudio.com.cn/)创建 API Key，填入后台的官方中转渠道并启用，就能在剧本流程和画布中调用该渠道支持的模型。 |
+| **广告位招租** | 合作推广请添加客服微信 **`Dahuaxiyou1142`**。 |
+
 ## 核心能力
 
 | 工作台 | 可以做什么 |
