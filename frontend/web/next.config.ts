@@ -57,6 +57,11 @@ const nextConfig: NextConfig = {
             {
               source: '/url/:path*',
               destination: `${proxyTarget.replace(/\/$/, '')}/:path*`
+            },
+            {
+              /** 本地开发：后端静态资源（定妆图等 /profile/upload/**）经 Next 代理到后端，否则 <img> 404 */
+              source: '/profile/:path*',
+              destination: `${proxyTarget.replace(/\/$/, '')}/profile/:path*`
             }
           ]
         }

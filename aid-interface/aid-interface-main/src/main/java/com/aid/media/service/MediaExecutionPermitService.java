@@ -114,7 +114,11 @@ public class MediaExecutionPermitService {
 
     public void requireOwned(String token) {
         requireToken(token);
-        if (!Objects.equals(permits.ownedActive(token, ownerId), 1))
+        // 调用线程可能处于外层 @Transactional（如 StoryboardWorkbench.generateMedia），
+        // MySQL REPEATABLE-READ 下普通读会命中事务建立时的旧快照，看不到 REQUIRES_NEW
+        // 刚提交的 permit；必须用独立新事务读取当前数据。
+        Integer owned = transactions.execute(status -> permits.ownedActive(token, ownerId));
+        if (!Objects.equals(owned, 1))
             throw new ServiceException("MEDIA_EXECUTION_PERMIT_LOST");
     }
 

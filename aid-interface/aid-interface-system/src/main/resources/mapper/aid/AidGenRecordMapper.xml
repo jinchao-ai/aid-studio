@@ -4,6 +4,29 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aid.aid.mapper.AidGenRecordMapper">
 
-    <!-- MyBatis Plus 基本CRUD已内置，此处保留基本格式，如需自定义SQL可在此添加 -->
+    <!-- 按统一媒体任务回写生成记录终态：仅命中「处理中」记录，天然幂等 -->
+    <update id="finalizeByTaskId">
+        UPDATE aid_gen_record
+           SET status = #{targetStatus},
+               file_url = COALESCE(#{fileUrl}, file_url),
+               remark = COALESCE(#{errorMessage}, remark),
+               update_time = NOW()
+         WHERE task_id = #{taskId}
+           AND status = #{fromStatus}
+           AND del_flag = '0'
+    </update>
+
+    <!-- 启动补账：join 媒体任务终态收口历史孤儿记录（幂等） -->
+    <update id="finalizeByMediaTask">
+        UPDATE aid_gen_record g
+          JOIN aid_media_task t ON g.task_id = t.id
+           SET g.status = #{targetStatus},
+               g.file_url = t.oss_url,
+               g.update_time = NOW()
+         WHERE g.status = #{fromStatus}
+           AND g.del_flag = '0'
+           AND t.status = #{taskStatus}
+           AND t.oss_url IS NOT NULL AND t.oss_url != ''
+    </update>
 
 </mapper>
